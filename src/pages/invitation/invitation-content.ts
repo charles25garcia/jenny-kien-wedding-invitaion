@@ -1,0 +1,16 @@
+export const invitation = {
+  date: '[ADD WEDDING DATE]',
+  timeZone: '[ADD TIME ZONE]',
+  ceremonyTime: '[ADD CEREMONY TIME]',
+  ceremonyVenue: '[ADD CEREMONY VENUE]',
+  receptionTime: '[ADD RECEPTION TIME]',
+  receptionVenue: '[ADD RECEPTION VENUE]',
+  celebration: '[ADD CELEBRATION DETAILS]',
+  address: '[ADD VENUE ADDRESS]',
+  directions: '[ADD DIRECTIONS URL]',
+  rsvpContact: '[ADD RSVP CONTACT OR LINK]',
+  rsvpDeadline: '[ADD RSVP DEADLINE]',
+  calendar: '[ADD EVENT DATE, TIME, AND TIME ZONE]',
+  dressCode: '[ADD DRESS CODE]',
+  welcome: '[ADD FINAL INVITATION WORDING]',
+} as const
