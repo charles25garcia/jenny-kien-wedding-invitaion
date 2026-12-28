@@ -37,7 +37,9 @@ export function WeddingLocation() {
         <div className="wedding-location-venues">
           {venues.map((venue) => (
             <article key={venue.label} className="wedding-location-card" aria-label={venue.label}>
-              <img src={venue.photo} alt={`${venue.label} venue: ${venue.name}`} loading="lazy" />
+              <div className={`wedding-location-photo wedding-location-photo--${venue.label.toLowerCase()}`}>
+                <img src={venue.photo} alt={`${venue.label} venue: ${venue.name}`} loading="lazy" />
+              </div>
               <div className="wedding-location-details">
                 <h3><span>{venue.label}</span><time dateTime={venue.dateTime}>{venue.time}</time></h3>
                 <p className="wedding-location-name">{venue.name}</p>

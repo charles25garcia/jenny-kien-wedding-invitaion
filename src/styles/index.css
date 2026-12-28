@@ -1457,12 +1457,31 @@ body {
   font-family: "Montserrat", var(--font-sans);
 }
 
-.wedding-location-card > img {
-  display: block;
-  width: 100%;
+.wedding-location-photo {
+  position: relative;
   aspect-ratio: 6 / 5;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: 2.5rem;
+}
+
+.wedding-location-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wedding-location-photo--ceremony img {
+  object-position: 76% top;
+  transform: scale(1.11);
+  transform-origin: 76% top;
+}
+
+.wedding-location-photo--reception img {
+  object-position: 90% 10%;
+  transform: scale(1.03);
+  transform-origin: 90% 10%;
 }
 
 .wedding-location-details {
