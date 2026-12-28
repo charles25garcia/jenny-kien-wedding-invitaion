@@ -52,11 +52,11 @@ function MediaPreview({ item, onRemoved }: { item: MediaItem, onRemoved: () => v
 
 export function GuestMediaSection() {
   const formId = useId()
+  const sectionRef = useRef<HTMLElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadControllerRef = useRef<AbortController | null>(null)
   const uploadingRef = useRef(false)
   const [files, setFiles] = useState<File[]>([])
-  const [consent, setConsent] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadMessage, setUploadMessage] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -65,6 +65,35 @@ export function GuestMediaSection() {
   const [data, setData] = useState<MediaPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [galleryError, setGalleryError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (window.location.hash !== '#guest-media') return
+    let active = true
+    let frame = window.requestAnimationFrame(scrollToSection)
+    const interactions = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    function scrollToSection() {
+      if (active && window.location.hash === '#guest-media') {
+        sectionRef.current?.scrollIntoView({ behavior: 'instant' })
+      }
+    }
+    function cancelCorrection() {
+      active = false
+    }
+    function correctAfterLoad() {
+      void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+        if (active) frame = window.requestAnimationFrame(scrollToSection)
+      })
+    }
+    interactions.forEach((event) => window.addEventListener(event, cancelCorrection, { once: true }))
+    if (document.readyState === 'complete') correctAfterLoad()
+    else window.addEventListener('load', correctAfterLoad, { once: true })
+    return () => {
+      active = false
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('load', correctAfterLoad)
+      interactions.forEach((event) => window.removeEventListener(event, cancelCorrection))
+    }
+  }, [])
 
   useEffect(() => () => uploadControllerRef.current?.abort(), [])
 
@@ -108,8 +137,8 @@ export function GuestMediaSection() {
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (uploadingRef.current) return
-    if (!files.length || !consent) {
-      setUploadError(!files.length ? 'Choose at least one file.' : 'Confirm you have permission to share these files publicly.')
+    if (!files.length) {
+      setUploadError('Choose at least one file.')
       return
     }
     uploadingRef.current = true
@@ -151,7 +180,7 @@ export function GuestMediaSection() {
   }
 
   return (
-    <section id="guest-media" aria-label="Guest Photos and Videos" className="guest-section">
+    <section ref={sectionRef} id="guest-media" aria-label="Guest Photos and Videos" className="guest-section">
       <div className="guest-content">
         <h2 className="guest-heading">Share Your Memories</h2>
         <p className="guest-introduction">Upload your photos and videos for everyone to enjoy.</p>
@@ -165,10 +194,6 @@ export function GuestMediaSection() {
           {!!files.length && <ul className="guest-selected-files" aria-label="Files remaining to upload">
             {files.map((file, index) => <li key={`${file.name}-${index}`}>{file.name} ({(file.size / (1024 * 1024)).toFixed(1)} MB)</li>)}
           </ul>}
-          <label className="guest-consent">
-            <input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => setConsent(event.target.checked)} />
-            I have permission to share these files publicly, including from people shown in them.
-          </label>
           <button className="guest-button" type="submit" disabled={uploading}>{uploading ? 'Uploading...' : 'Upload files'}</button>
           {uploadMessage && <p role="status">{uploadMessage}</p>}
           {uploadError && <p className="guest-error" role="alert">{uploadError}</p>}

@@ -77,14 +77,14 @@ export async function uploadGuestFile(file: File, signal: AbortSignal): Promise<
   if (import.meta.env.VITE_UPLOAD_MODE !== 'chunked') {
     return requestGuestJson('/api/media', {
       method: 'POST', signal,
-      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name), 'X-Public-Sharing-Consent': 'true' },
+      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) },
       body: file,
     })
   }
 
   const session = await requestGuestJson('/api/uploads', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: file.name, mime: file.type, bytes: file.size, consent: true }),
+    body: JSON.stringify({ name: file.name, mime: file.type, bytes: file.size }),
   })
   if (!isRecord(session) || typeof session.id !== 'string'
     || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(session.id)

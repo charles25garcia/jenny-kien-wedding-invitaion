@@ -13,7 +13,10 @@ describe('Cloudflare media uploads', () => {
     vi.mocked(fetch).mockImplementation(async (input, options) => {
       const path = String(input)
       calls.push(`${options?.method} ${path}`)
-      if (path === '/api/uploads') return json({ id, partBytes: 8 * 1024 ** 2 }, 201)
+      if (path === '/api/uploads') {
+        expect(JSON.parse(String(options?.body))).toEqual({ name: 'photo.png', mime: 'image/png', bytes: 8 * 1024 ** 2 + 1 })
+        return json({ id, partBytes: 8 * 1024 ** 2 }, 201)
+      }
       if (path.endsWith('/parts/1')) return json({ part: 1 })
       if (path.endsWith('/parts/2')) return json({ part: 2 })
       return json({ id })

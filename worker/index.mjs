@@ -162,7 +162,6 @@ async function getMedia(request, env, id) {
 
 async function startUpload(request, env) {
   const body = await readJson(request);
-  if (body.consent !== true) throw problem(400, 'Confirm you have permission to share this file publicly.');
   if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 255 || CONTROLS.test(body.name)) {
     throw problem(400, 'File names must contain 1 to 255 characters without control characters.');
   }

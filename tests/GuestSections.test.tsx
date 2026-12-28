@@ -57,9 +57,55 @@ describe('guest sections', () => {
     expect(screen.queryByRole('cell', { name: 'Old Guest' })).not.toBeInTheDocument()
   })
 
-  it('enforces five-file and 1 GB limits before uploading and requires public-sharing permission', async () => {
+  it('opens the guest media section when loaded with its direct link', () => {
+    const previousUrl = window.location.href
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+      return 1
+    })
+    window.history.replaceState(null, '', '#guest-media')
+    try {
+      render(<GuestMediaSection />)
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant' })
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
+  })
+
+  it('does not correct the scroll after the visitor interacts with the page', async () => {
+    const previousUrl = window.location.href
+    const previousFonts = Object.getOwnPropertyDescriptor(document, 'fonts')
+    let resolveFonts!: () => void
+    const ready = new Promise<void>((resolve) => { resolveFonts = resolve })
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } })
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+      return 1
+    })
+    window.history.replaceState(null, '', '#guest-media')
+    try {
+      render(<GuestMediaSection />)
+      fireEvent.load(window)
+      fireEvent.wheel(window)
+      await act(async () => { resolveFonts(); await ready })
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      if (previousFonts) Object.defineProperty(document, 'fonts', previousFonts)
+      else Reflect.deleteProperty(document, 'fonts')
+    }
+  })
+
+  it('enforces file limits and requires a selected file', async () => {
     const fetchGuests = vi.spyOn(globalThis, 'fetch')
     render(<GuestMediaSection />)
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     const picker = screen.getByLabelText('Photos and videos')
     const files = Array.from({ length: 6 }, (_, index) => new File(['photo'], `${index}.png`, { type: 'image/png' }))
     fireEvent.change(picker, { target: { files } })
@@ -68,9 +114,8 @@ describe('guest sections', () => {
     Object.defineProperty(oversized, 'size', { value: MAX_UPLOAD_BYTES + 1 })
     fireEvent.change(picker, { target: { files: [oversized] } })
     expect(screen.getByRole('alert')).toHaveTextContent('1 GB or smaller')
-    fireEvent.change(picker, { target: { files: [files[0]] } })
     fireEvent.submit(screen.getByRole('form', { name: 'Upload photos and videos' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('permission to share')
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose at least one file.')
     expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0)
   })
 
@@ -94,7 +139,6 @@ describe('guest sections', () => {
     })
     render(<GuestMediaSection />)
     fireEvent.change(screen.getByLabelText('Photos and videos'), { target: { files: [first, second] } })
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.submit(screen.getByRole('form'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Uploaded 1 of 2. Upload storage is full.')
     const remaining = screen.getByRole('list', { name: 'Files remaining to upload' })
@@ -115,7 +159,6 @@ describe('guest sections', () => {
       options?.method === 'POST' ? pending : json({ items: [], total: 0 }))
     render(<GuestMediaSection />)
     fireEvent.change(screen.getByLabelText('Photos and videos'), { target: { files: [file] } })
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.submit(screen.getByRole('form'))
     fireEvent.submit(screen.getByRole('form'))
     expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1)

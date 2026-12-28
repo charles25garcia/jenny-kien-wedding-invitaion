@@ -59,13 +59,10 @@ test('RSVPs reject duplicate normalized names and list confirmed attendees', asy
 test('multipart uploads validate, persist and serve ranges', async () => {
   const oversized = await request('/api/uploads', post({ name: 'large.gif', mime: 'image/gif', bytes: 1024 ** 3 + 1, consent: true }));
   assert.equal(oversized.status, 400);
-  const forbidden = await request('/api/uploads', post({ name: 'x.gif', mime: 'image/gif', bytes: 10, consent: false }));
-  assert.equal(forbidden.status, 400);
-
   const data = new Uint8Array(8 * 1024 ** 2 + 10);
   data.set(new TextEncoder().encode('GIF89a'));
   data[data.length - 1] = 123;
-  const started = await request('/api/uploads', post({ name: 'file.gif', mime: 'image/gif', bytes: data.length, consent: true }));
+  const started = await request('/api/uploads', post({ name: 'file.gif', mime: 'image/gif', bytes: data.length }));
   assert.equal(started.status, 201);
   const { id, partBytes } = await started.json();
   const invalid = await request(`/api/uploads/${id}/parts/2`, { method: 'PUT', body: data.slice(partBytes) });

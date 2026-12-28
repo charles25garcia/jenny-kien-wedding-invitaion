@@ -279,9 +279,6 @@ export function createRsvpServer(databasePath, { maxFileBytes = MAX_FILE_BYTES }
         if (req.method === 'POST' && path === '/api/media') {
           const mime = req.headers['content-type']?.toLowerCase();
           if (!MEDIA_TYPES.has(mime)) throw requestError(415, 'Use JPEG, PNG, WebP, GIF, MP4, or WebM files.');
-          if (req.headers['x-public-sharing-consent'] !== 'true') {
-            throw requestError(400, 'Confirm you have permission to share this file publicly.');
-          }
           let name;
           try {
             name = decodeURIComponent(req.headers['x-file-name'] ?? '');

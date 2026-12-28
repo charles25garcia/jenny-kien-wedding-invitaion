@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import { RsvpSection } from '../src/pages/invitation/RsvpSection'
 import { PrenupPhotos } from '../src/pages/invitation/PrenupPhotos'
+import { CelebrationCountdown } from '../src/pages/invitation/CelebrationCountdown'
 import { InvitationShell } from '../src/@core/components/InvitationShell'
 
 function renderWithNavigation() {
@@ -543,7 +544,45 @@ describe('wedding invitation', () => {
     fireEvent.error(screen.getByLabelText('Paulo and Jenny celebration video'))
     expect(within(section).getByRole('status')).toHaveTextContent('Unable to load the celebration video')
     fireEvent.loadedData(screen.getByLabelText('Paulo and Jenny celebration video'))
-    expect(within(section).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(section).queryByText(/Unable to load the celebration video/)).not.toBeInTheDocument()
+  })
+
+  it('plays the celebration video muted when visible and reports playback failures', async () => {
+    let callback!: IntersectionObserverCallback
+    const observer: IntersectionObserver = {
+      root: null, rootMargin: '0px', thresholds: [0.1],
+      observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn(), takeRecords: () => [],
+    }
+    vi.stubGlobal('IntersectionObserver', vi.fn(function (handler: IntersectionObserverCallback) {
+      callback = handler
+      return observer
+    }))
+    const play = vi.mocked(HTMLMediaElement.prototype.play)
+    play.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Autoplay blocked'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { unmount } = render(<CelebrationCountdown />)
+      const video = screen.getByLabelText<HTMLVideoElement>('Paulo and Jenny celebration video')
+      expect(observer.observe).toHaveBeenCalledWith(video)
+      const entry = (visible: boolean): IntersectionObserverEntry => ({
+        target: video, isIntersecting: visible, intersectionRatio: visible ? 0.1 : 0,
+        time: 0, boundingClientRect: new DOMRect(), intersectionRect: new DOMRect(), rootBounds: null,
+      })
+      act(() => callback([entry(false)], observer))
+      expect(play).not.toHaveBeenCalled()
+      video.muted = false
+      await act(async () => callback([entry(true)], observer))
+      expect(video.muted).toBe(true)
+      expect(play).toHaveBeenCalledTimes(1)
+      await act(async () => callback([entry(true)], observer))
+      expect(screen.getByRole('status')).toHaveTextContent('Use the video controls')
+      fireEvent.playing(video)
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      unmount()
+      expect(observer.disconnect).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('places the supplied Love Story after Wedding Playlist', () => {

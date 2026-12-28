@@ -50,7 +50,7 @@ test('confirmed attendees and streamed media remain persistent and validate requ
     await stop();
     rmSync(directory, { recursive: true, force: true });
   });
-  const headers = { 'Content-Type': 'image/png', 'X-File-Name': encodeURIComponent('../../photo.png'), 'X-Public-Sharing-Consent': 'true' };
+  const headers = { 'Content-Type': 'image/png', 'X-File-Name': encodeURIComponent('../../photo.png') };
   const upload = (body, overrides = {}) => fetch(`${base}/api/media`, {
     method: 'POST', headers: { ...headers, ...overrides }, body,
   });
@@ -107,10 +107,9 @@ test('confirmed attendees and streamed media remain persistent and validate requ
     assert.equal(readdirSync(join(directory, 'uploads')).length, 1);
   });
 
-  await t.test('invalid media and missing consent do not leave files or records', async () => {
+  await t.test('invalid media does not leave files or records', async () => {
     const cases = [
       [png, { 'Content-Type': 'text/html' }, 415],
-      [png, { 'X-Public-Sharing-Consent': 'false' }, 400],
       [png, { 'X-File-Name': '%ZZ' }, 400],
       [Buffer.alloc(0), {}, 400],
       [Buffer.from('<script>not an image</script>'), {}, 415],
@@ -200,7 +199,7 @@ test('the production upload limit rejects a declared file larger than exactly 1 
       method: 'POST',
       headers: {
         'Content-Type': 'image/png', 'X-File-Name': 'large.png',
-        'X-Public-Sharing-Consent': 'true', 'Content-Length': String(1024 ** 3 + 1),
+        'Content-Length': String(1024 ** 3 + 1),
         Connection: 'close',
       },
     }, (res) => {
