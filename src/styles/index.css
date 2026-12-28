@@ -1,5 +1,59 @@
 @import "tailwindcss";
 
+.seating-page {
+  max-width: 70rem;
+  margin: auto;
+  padding: 2rem 1.5rem;
+  color: #302b29;
+  background: #fbf7f0;
+  text-align: left;
+}
+
+.seating-page :is(h1, h2, h3) {
+  margin: 1rem 0;
+  font-family: Georgia, serif;
+}
+
+.seating-page h1 { font-size: 2.75rem; }
+.seating-page h2 { font-size: 1.8rem; }
+.seating-page h3 { font-size: 1.4rem; }
+.seating-page a { text-decoration: underline; }
+.seating-page p { margin: 1rem 0; }
+.seating-page .seating-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: end;
+  margin: 1.5rem 0;
+}
+.seating-page .seating-form-search { grid-template-columns: minmax(0, 1fr) auto; }
+.seating-page label { display: grid; gap: 0.5rem; min-width: 0; }
+.seating-page :is(input, select, button) { border: 1px solid #786e68; border-radius: 0.3rem; padding: 0.65rem; }
+.seating-page :is(input, select) { background: white; width: 100%; min-width: 0; }
+.seating-page :is(input, select, button) { min-height: 3rem; }
+.seating-page button { background: #7ca6b2; cursor: pointer; }
+.seating-page button:disabled { opacity: 0.6; cursor: not-allowed; }
+.seating-page :is(input, select, button, a):focus-visible { outline: 2px solid #302b29; outline-offset: 3px; }
+.seating-page [role="alert"] { color: #9b2020; }
+.seating-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.seating-tables article, .seating-result { border: 1px solid #9aa487; padding: 1rem; }
+.seating-tables article { min-width: 0; }
+.seating-page li { margin: 0.7rem 0; overflow-wrap: anywhere; }
+.seating-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.seating-form > .seating-actions { align-items: stretch; }
+.seating-guest-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; }
+.seating-guest-row > span { min-width: 0; }
+.seating-guest-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 1rem; }
+.seating-guest-table :is(th, td) { padding: 0.75rem 0.4rem; border-top: 1px solid #9aa487; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.seating-guest-table tbody th { font-weight: 400; }
+.seating-result strong { font-size: 3rem; }
+
+@media (max-width: 640px) {
+  .seating-page .seating-form,
+  .seating-page .seating-form-search,
+  .seating-guest-row { grid-template-columns: minmax(0, 1fr); }
+}
+
 @font-face {
   font-family: "Sloop Script Pro";
   src: url("../pages/invitation/assets/sloop-script-pro.woff") format("woff");
@@ -54,10 +108,19 @@
   --color-line: #e7ddd3;
   --font-display: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, sans-serif;
+  --text-xs: 0.825rem;
+  --text-sm: 0.9625rem;
+  --text-base: 1.1rem;
+  --text-4xl: 2.475rem;
+  --text-5xl: 3.3rem;
 }
 
 html {
   font-family: var(--font-sans);
+}
+
+body {
+  font-size: 1.1rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -154,8 +217,8 @@ html {
 
 .wedding-title {
   margin: 0;
-  font-family: "Parfumerie Script Curly", "Sloop Script Pro", cursive;
-  font-size: clamp(3.3rem, 16.8vw, 12rem);
+  font-family: "Sloop Script Pro", "Pinyon Script", cursive;
+  font-size: clamp(3.63rem, 18.48vw, 13.2rem);
   font-weight: 400;
   line-height: 1;
   color: #648c9a;
@@ -271,13 +334,13 @@ html {
   .save-the-date-section[data-visible="true"]
     .save-the-date-invitation
     > :not(.sr-only) {
-    animation: save-the-date-reveal 1.2s ease-out both;
+    animation: save-the-date-reveal 0.7s ease-out both;
   }
 
   .save-the-date-section[data-visible="true"]
     .save-the-date-invitation
     > .invitation-names {
-    animation-delay: 1.2s;
+    animation-delay: 0.5s;
   }
 
   .save-the-date-section[data-visible="true"]
@@ -286,7 +349,7 @@ html {
   .save-the-date-section[data-visible="true"]
     .save-the-date-invitation
     > .invitation-when {
-    animation-delay: 2.4s;
+    animation-delay: 1s;
   }
 
   @keyframes save-the-date-reveal {
@@ -312,7 +375,7 @@ html {
 .invitation-request,
 .invitation-when {
   margin: 0;
-  font-size: clamp(1rem, 1.6vw, 1.667rem);
+  font-size: clamp(1.1rem, 1.76vw, 1.8337rem);
   line-height: 1.4;
   letter-spacing: 0.135em;
 }
@@ -333,7 +396,7 @@ html {
 .invitation-request,
 .invitation-when {
   font-family: "Montserrat", var(--font-sans);
-  font-size: clamp(1rem, 2vw, 1.75rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.925rem);
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: 0.12em;
@@ -411,13 +474,13 @@ html {
   margin: 0;
   color: #000;
   font-family: Georgia, serif;
-  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  font-size: clamp(1.1rem, 2.75vw, 1.65rem);
 }
 
 .wedding-playlist-more {
   margin-left: auto;
   color: #777;
-  font-size: 1.5rem;
+  font-size: 1.65rem;
 }
 
 .wedding-playlist-player {
@@ -428,7 +491,7 @@ html {
 
 .wedding-audio-message {
   margin: 1rem 0;
-  font-size: 0.875rem;
+  font-size: 0.9625rem;
 }
 
 .dress-code-section {
@@ -445,7 +508,7 @@ html {
   color: #000;
   text-align: center;
   font-family: "Montserrat", var(--font-sans);
-  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
   line-height: 1.5;
   letter-spacing: 0.05em;
 }
@@ -478,7 +541,7 @@ html {
 
 .dress-code-content h3 {
   margin-bottom: 1rem;
-  font-size: clamp(1.125rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.2375rem, 2.42vw, 1.925rem);
   font-weight: 700;
   line-height: 1.3;
   text-transform: uppercase;
@@ -610,14 +673,14 @@ html {
 
 .reminders-heading span:first-child {
   font-family: "Pinyon Script", cursive;
-  font-size: clamp(5rem, 15.5vw, 12.4rem);
+  font-size: clamp(5.5rem, 17.05vw, 13.64rem);
   line-height: 1;
 }
 
 .reminders-heading span:last-child {
   margin-top: -0.65em;
   font-family: "Bodoni Moda", Georgia, serif;
-  font-size: clamp(2rem, 8.8vw, 7rem);
+  font-size: clamp(2.2rem, 9.68vw, 7.7rem);
   line-height: 1;
   letter-spacing: 0.022em;
 }
@@ -639,7 +702,7 @@ html {
 .reminders-card h3,
 .reminders-gift-guide h3 {
   margin-bottom: clamp(1rem, 1.5vw, 1.25rem);
-  font-size: clamp(1rem, 2.25vw, 1.8rem);
+  font-size: clamp(1.1rem, 2.475vw, 1.98rem);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.15em;
@@ -650,7 +713,7 @@ html {
 
 .reminders-card p,
 .reminders-gift-guide p {
-  font-size: clamp(0.95rem, 1.76vw, 1.4rem);
+  font-size: clamp(1.045rem, 1.936vw, 1.54rem);
   line-height: 1.3;
   letter-spacing: 0.135em;
   text-align: justify;
@@ -665,11 +728,11 @@ html {
 
 .reminders-gift-guide h3 {
   margin-bottom: clamp(1rem, 1.8vw, 1.5rem);
-  font-size: clamp(1.15rem, 3vw, 2.35rem);
+  font-size: clamp(1.265rem, 3.3vw, 2.585rem);
 }
 
 .reminders-gift-guide p {
-  font-size: clamp(0.95rem, 2.3vw, 1.85rem);
+  font-size: clamp(1.045rem, 2.53vw, 2.035rem);
 }
 
 @media (max-width: 640px) {
@@ -692,14 +755,14 @@ html {
 
 .faqs-heading span:first-child {
   font-family: "Sloop Script Pro", "Pinyon Script", cursive;
-  font-size: clamp(4rem, 14.4vw, 11.5rem);
+  font-size: clamp(4.4rem, 15.84vw, 12.65rem);
   line-height: 1.15;
 }
 
 .faqs-heading span:last-child {
   margin-top: -0.5em;
   font-family: "Lovera", "Bodoni Moda", Georgia, serif;
-  font-size: clamp(1.5rem, 7.6vw, 6rem);
+  font-size: clamp(1.65rem, 8.36vw, 6.6rem);
   line-height: 0.8;
   letter-spacing: 0.022em;
 }
@@ -717,7 +780,7 @@ html {
   display: flex;
   align-items: baseline;
   gap: 0.4em;
-  font-size: clamp(1rem, 2.3vw, 1.875rem);
+  font-size: clamp(1.1rem, 2.53vw, 2.0625rem);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.15em;
@@ -736,7 +799,7 @@ html {
   margin-top: 0.65em;
   padding-left: 0.8em;
   list-style-type: disc;
-  font-size: clamp(0.875rem, 1.76vw, 1.4rem);
+  font-size: clamp(0.9625rem, 1.936vw, 1.54rem);
   line-height: 1.3;
   letter-spacing: 0.135em;
   text-align: left;
@@ -773,25 +836,29 @@ html {
 
 .rsvp-heading span:first-child {
   font-family: "Sloop Script Pro", "Pinyon Script", cursive;
-  font-size: clamp(4rem, 13vw, 6.5rem);
+  font-size: clamp(4.4rem, 14.3vw, 7.15rem);
   line-height: 1.15;
 }
 
 .rsvp-heading span:last-child {
   margin-top: -0.4em;
   font-family: "Lovera", "Bodoni Moda", Georgia, serif;
-  font-size: clamp(2rem, 8.5vw, 4.25rem);
+  font-size: clamp(2.2rem, 9.35vw, 4.675rem);
   line-height: 1;
 }
 
 .rsvp-introduction {
-  max-width: 37rem;
+  max-width: 40rem;
   margin: clamp(2rem, 5vw, 2.5rem) auto 0;
   font-family: "Times New Roman", Georgia, serif;
-  font-size: clamp(1rem, 2.8vw, 1.375rem);
+  font-size: 2.5rem;
   line-height: 1.05;
-  letter-spacing: 0.135em;
   text-align: center;
+}
+
+.rsvp-deadline {
+  font-size: min(1em, 5vw);
+  white-space: nowrap;
 }
 
 .rsvp-form {
@@ -801,13 +868,13 @@ html {
   border-radius: 1.25rem;
   color: #638d99;
   font-family: "Lovera", "Bodoni Moda", Georgia, serif;
-  font-size: clamp(1rem, 2.8vw, 1.5rem);
+  font-size: clamp(1.1rem, 3.08vw, 1.65rem);
   text-align: left;
 }
 
 .rsvp-form h3 {
   margin-bottom: clamp(2rem, 6vw, 3rem);
-  font-size: clamp(1.5rem, 5.4vw, 2.75rem);
+  font-size: clamp(1.65rem, 5.94vw, 3.025rem);
   font-weight: 400;
   line-height: 1.1;
 }
@@ -827,7 +894,7 @@ html {
   border-radius: 0.625rem;
   color: #000;
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
 
 .rsvp-name input:focus-visible,
@@ -865,6 +932,8 @@ html {
 
 .rsvp-choice[data-selected="true"] {
   border-color: #638d99;
+  background: #638d99;
+  color: #fff;
 }
 
 .rsvp-choice:has(input:focus-visible) {
@@ -880,7 +949,7 @@ html {
   border-radius: 999px;
   background: #638d99;
   color: #000;
-  font-size: 1.5rem;
+  font-size: 1.65rem;
   cursor: pointer;
 }
 
@@ -892,7 +961,7 @@ html {
 .rsvp-feedback {
   margin-top: 1rem;
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 1.1rem;
   line-height: 1.5;
 }
 
@@ -902,7 +971,7 @@ html {
 
 .rsvp-privacy {
   margin-top: 0.75rem;
-  font-size: clamp(0.75rem, 1.8vw, 0.875rem);
+  font-size: 1.5rem;
   line-height: 1.3;
   text-align: center;
 }
@@ -922,7 +991,7 @@ html {
 .guest-heading {
   color: #638d99;
   font-family: "Lovera", var(--font-display);
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(2.2rem, 5.5vw, 3.85rem);
   text-align: center;
 }
 
@@ -1118,7 +1187,7 @@ html {
   margin: 0;
   color: #373d3b;
   font-family: "Lovera", "Bodoni Moda", Georgia, serif;
-  font-size: clamp(1.5rem, 7.244vw, 5.5rem);
+  font-size: clamp(1.65rem, 7.9684vw, 6.05rem);
   font-weight: 400;
   font-kerning: none;
   line-height: 1.2;
@@ -1129,7 +1198,7 @@ html {
   margin: 0;
   color: #000;
   font-family: "Red Hat Display", var(--font-sans);
-  font-size: clamp(0.75rem, 1.708vw, 1.3125rem);
+  font-size: clamp(0.825rem, 1.8788vw, 1.44375rem);
   font-weight: 400;
   font-kerning: none;
   line-height: 1.286;
@@ -1161,14 +1230,14 @@ html {
 
 .prenup-heading span:first-child {
   font-family: "Sloop Script Pro", "Pinyon Script", cursive;
-  font-size: clamp(3rem, 13.6vw, 10.875rem);
+  font-size: clamp(3.3rem, 14.96vw, 11.9625rem);
   line-height: 1.15;
 }
 
 .prenup-heading span:last-child {
   margin-top: -0.4em;
   font-family: "Lovera", "Bodoni Moda", Georgia, serif;
-  font-size: clamp(1.5rem, 8.8vw, 7rem);
+  font-size: clamp(1.65rem, 9.68vw, 7.7rem);
   line-height: 1;
 }
 
@@ -1229,7 +1298,7 @@ html {
 
 .nuptials-heading span:first-child {
   font-family: "Times New Roman", Georgia, serif;
-  font-size: clamp(1.5rem, 7vw, 5.5rem);
+  font-size: clamp(1.65rem, 7.7vw, 6.05rem);
   line-height: 1.2;
   letter-spacing: 0.01em;
 }
@@ -1237,7 +1306,7 @@ html {
 .nuptials-heading span:last-child {
   margin-top: 0.5rem;
   font-family: "Times New Roman", Georgia, serif;
-  font-size: clamp(0.875rem, 3vw, 2.5rem);
+  font-size: clamp(0.9625rem, 3.3vw, 2.75rem);
   line-height: 1.5;
   letter-spacing: 0.373em;
 }
@@ -1278,14 +1347,14 @@ html {
 
 .nuptials-group h3 {
   margin-bottom: 0.75rem;
-  font-size: clamp(0.875rem, 2vw, 1.5rem);
+  font-size: clamp(0.9625rem, 2.2vw, 1.65rem);
   font-weight: 700;
   line-height: 1.3;
   text-transform: uppercase;
 }
 
 .nuptials-group li {
-  font-size: clamp(0.75rem, 1.8vw, 1.375rem);
+  font-size: clamp(0.825rem, 1.98vw, 1.5125rem);
   line-height: 1.4;
   overflow-wrap: break-word;
   text-transform: uppercase;
@@ -1294,7 +1363,7 @@ html {
 .nuptials-sponsors-title {
   margin: 0.75rem 0 0;
   font-family: "Pinyon Script", cursive;
-  font-size: clamp(2.5rem, 6.7vw, 5.1rem);
+  font-size: clamp(2.75rem, 7.37vw, 5.61rem);
   font-weight: 400;
   line-height: 1.55;
 }
@@ -1318,11 +1387,11 @@ html {
   }
 
   .nuptials-group h3 {
-    font-size: clamp(0.6875rem, 2.1vw, 0.875rem);
+    font-size: clamp(0.75625rem, 2.31vw, 0.9625rem);
   }
 
   .nuptials-group li {
-    font-size: clamp(0.625rem, 2.2vw, 0.875rem);
+    font-size: clamp(0.6875rem, 2.42vw, 0.9625rem);
   }
 }
 
@@ -1351,13 +1420,13 @@ html {
 
 .wedding-location-heading span:first-child {
   font-family: "Monsieur La Doulaise", cursive;
-  font-size: clamp(5rem, 14vw, 13rem);
+  font-size: clamp(5.5rem, 15.4vw, 14.3rem);
   line-height: 0.7;
 }
 
 .wedding-location-heading span:last-child {
   font-family: "Bodoni Moda", Georgia, serif;
-  font-size: clamp(2.75rem, 8.8vw, 7rem);
+  font-size: clamp(3.025rem, 9.68vw, 7.7rem);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.022em;
@@ -1367,6 +1436,14 @@ html {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
+}
+
+.wedding-location-date {
+  margin: 0 0 2rem;
+  color: #f4f0e7;
+  font-size: 3rem;
+  font-weight: bold;
+  text-align: center;
 }
 
 .wedding-location-card {
@@ -1394,7 +1471,7 @@ html {
 
 .wedding-location-details h3 {
   font-family: "Anton", var(--font-sans);
-  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  font-size: clamp(1.925rem, 4.18vw, 3.3rem);
   font-weight: 400;
   letter-spacing: 0.027em;
   text-transform: uppercase;
@@ -1402,7 +1479,7 @@ html {
 
 .wedding-location-name {
   margin-top: 0.75rem;
-  font-size: clamp(0.95rem, 1.9vw, 1.55rem);
+  font-size: clamp(1.045rem, 2.09vw, 1.705rem);
   line-height: 1.4;
   letter-spacing: 0.114em;
   text-transform: uppercase;
@@ -1410,7 +1487,7 @@ html {
 
 .wedding-location-details address {
   margin-top: 1rem;
-  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-size: clamp(0.99rem, 1.65vw, 1.265rem);
   font-style: normal;
   line-height: 1.5;
   letter-spacing: 0.114em;
@@ -1424,7 +1501,7 @@ html {
   border-radius: 999px;
   background: #fff;
   text-align: center;
-  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
   font-weight: 700;
   letter-spacing: 0.15em;
   text-decoration: underline;
@@ -1502,7 +1579,7 @@ html {
 }
 
 .celebration-countdown-unit dt {
-  font-size: clamp(0.625rem, 1.8vw, 2rem);
+  font-size: clamp(0.6875rem, 1.98vw, 2.2rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1510,7 +1587,7 @@ html {
 .celebration-countdown-unit dd {
   order: -1;
   margin: 0 0 0.5rem;
-  font-size: clamp(1.75rem, 5.5vw, 4rem);
+  font-size: clamp(1.925rem, 6.05vw, 4.4rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1541,7 +1618,7 @@ html {
   max-width: 58rem;
   margin: auto;
   font-family: "Montserrat", var(--font-sans);
-  font-size: clamp(1rem, 1.95vw, 1.55rem);
+  font-size: clamp(1.1rem, 2.145vw, 1.705rem);
   line-height: 1.4;
   letter-spacing: 0.135em;
 }
@@ -1605,19 +1682,19 @@ html {
 
 .date-calendar-title span:first-child {
   font-family: "Monsieur La Doulaise", cursive;
-  font-size: clamp(4rem, 8vw, 7rem);
+  font-size: clamp(4.4rem, 8.8vw, 7.7rem);
   line-height: 1;
 }
 
 .date-calendar-title span:last-child {
   font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(2.5rem, 5vw, 5rem);
+  font-size: clamp(2.75rem, 5.5vw, 5.5rem);
   line-height: 1;
 }
 
 .date-calendar-month {
   margin: 1.5rem 0 2rem;
-  font-size: clamp(0.75rem, 1.3vw, 1.2rem);
+  font-size: clamp(0.825rem, 1.43vw, 1.32rem);
   letter-spacing: 0.15em;
 }
 
@@ -1625,7 +1702,7 @@ html {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: clamp(0.7rem, 1.5vw, 1.5rem);
+  font-size: clamp(0.77rem, 1.65vw, 1.65rem);
 }
 
 .date-calendar-week th {
@@ -1720,17 +1797,18 @@ html {
 .true-love-card figcaption {
   color: #638d99;
   font-family: "Monsieur La Doulaise", cursive;
-  font-size: 3rem;
+  font-size: 3.3rem;
 }
 
 .true-love-calendar-link {
   display: inline-block;
+  font-size: 1.65rem;
   padding: 0.65rem 1rem;
-  border-radius: 0.5rem;
-  background: #638d99;
-  color: #fff;
+  background: #fff;
+  color: black;
+  width: 100%;
+  letter-spacing: 4px;
   font-weight: 600;
-  text-decoration: none;
 }
 
 .true-love-calendar-link:hover {

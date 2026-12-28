@@ -1,3 +1,5 @@
+import { seating } from './seating.mjs';
+
 const MAX_FILE_BYTES = 1024 ** 3;
 const MAX_STORAGE_BYTES = 20 * 1024 ** 3;
 const PART_BYTES = 8 * 1024 ** 2;
@@ -283,6 +285,12 @@ export default {
       const url = new URL(request.url);
       const { pathname } = url;
       if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      if (pathname === '/api/seating' || pathname.startsWith('/api/seating/admin')) {
+        return await seating(request, env.DB, env.SEATING_ADMIN_PASSWORD, () => readJson(request), env.MEDIA_RATE && (async () => {
+          const { success } = await env.MEDIA_RATE.limit({ key: `seating:${request.headers.get('CF-Connecting-IP') || 'unknown'}` });
+          if (!success) throw problem(429, 'Too many requests. Please retry in a minute.');
+        }));
+      }
       if (request.method === 'GET' && pathname === '/api/health') {
         await env.DB.prepare('SELECT 1').first();
         return json({ status: 'ok' });

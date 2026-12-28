@@ -75,6 +75,24 @@ describe('guest sections', () => {
     }
   })
 
+  it('opens RSVP when loaded with its direct link', () => {
+    const previousUrl = window.location.href
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+      return 1
+    })
+    window.history.replaceState(null, '', '#rsvp')
+    try {
+      render(<RsvpSection />)
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant' })
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
+  })
+
   it('does not correct the scroll after the visitor interacts with the page', async () => {
     const previousUrl = window.location.href
     const previousFonts = Object.getOwnPropertyDescriptor(document, 'fonts')

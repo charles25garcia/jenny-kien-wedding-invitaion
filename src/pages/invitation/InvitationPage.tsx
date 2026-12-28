@@ -185,11 +185,11 @@ export function InvitationPage() {
             </svg>
           </div>
           <div className="save-the-date-card">
-            <h2 className="couple-names md:text-[2.5rem] text-[1.875rem]">
+            <h2 className="couple-names md:text-[2.75rem] text-[2.0625rem]">
               Paulo &amp; Jenny
             </h2>
             <time
-              className="wedding-date md:text-[2.5rem] text-[1.875rem]"
+              className="wedding-date md:text-[2.75rem] text-[2.0625rem]"
               dateTime="2027-02-20"
             >
               02.20.2027
@@ -307,7 +307,7 @@ export function InvitationPage() {
             />
             <br />
             <a
-              className="true-love-calendar-link"
+              className="true-love-calendar-link underline rounded-full"
               href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Paulo%20%26%20Jenny%27s%20Wedding&amp;dates=20270220%2F20270221"
               target="_blank"
               rel="noopener noreferrer"

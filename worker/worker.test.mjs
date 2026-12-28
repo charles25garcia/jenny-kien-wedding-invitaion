@@ -3,25 +3,33 @@ import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import handler from './index.mjs';
+import { checkSeating } from './seating-checks.mjs';
 
 let worker;
 const endpoint = 'http://localhost';
 
 before(async () => {
-  worker = new Miniflare(convertV4MiniflareOptions({
+  const options = convertV4MiniflareOptions({
     modules: true,
     scriptPath: 'worker/index.mjs',
     compatibilityDate: '2026-12-01',
+    bindings: { SEATING_ADMIN_PASSWORD: 'test seating password' },
     d1Databases: ['DB'],
     r2Buckets: ['MEDIA'],
     ratelimits: {
       MEDIA_RATE: { namespace_id: '723980001', simple: { limit: 30, period: 60 } },
       PART_RATE: { namespace_id: '723980002', simple: { limit: 1200, period: 60 } },
     },
-  }));
+  });
+  options.workers[0].config.manifest.modules['worker/seating.mjs'] = {
+    type: 'esm', contents: await readFile(new URL('./seating.mjs', import.meta.url), 'utf8'),
+  };
+  worker = new Miniflare(options);
   const db = await worker.getD1Database('DB');
-  const sql = await readFile(new URL('./migrations/0001_initial.sql', import.meta.url), 'utf8');
-  await db.batch(sql.split(';').map((statement) => statement.trim()).filter(Boolean).map((statement) => db.prepare(statement)));
+  for (const migration of ['0001_initial.sql', '0002_seating.sql']) {
+    const sql = await readFile(new URL(`./migrations/${migration}`, import.meta.url), 'utf8');
+    await db.batch(sql.split(';').map((statement) => statement.trim()).filter(Boolean).map((statement) => db.prepare(statement)));
+  }
 });
 
 after(async () => {
@@ -35,6 +43,21 @@ async function request(path, options) {
 function post(value) {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) };
 }
+
+test('seating admin configuration, CRUD, exact lookup and capacity', async () => {
+  const missing = await handler.fetch(new Request('https://example.test/api/seating/admin'), {});
+  assert.equal(missing.status, 503);
+  assert.match((await missing.json()).error, /not configured/);
+  const limited = await handler.fetch(new Request('https://example.test/api/seating/admin'), {
+    SEATING_ADMIN_PASSWORD: 'secret', MEDIA_RATE: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(limited.status, 429);
+  const crossOrigin = await handler.fetch(new Request('https://example.test/api/seating/admin/unknown', {
+    method: 'POST', headers: { Authorization: 'Bearer secret', Origin: 'http://127.0.0.1:5173' },
+  }), { SEATING_ADMIN_PASSWORD: 'secret', SEATING_ALLOWED_ORIGIN: 'http://127.0.0.1:5173' });
+  assert.equal(crossOrigin.status, 403);
+  await checkSeating(request, 'test seating password');
+});
 
 test('RSVPs reject duplicate normalized names and list confirmed attendees', async () => {
   const first = await request('/api/rsvp', post({ firstName: '  Jo\u0301se ', lastName: '  Guest  ', attending: true }));

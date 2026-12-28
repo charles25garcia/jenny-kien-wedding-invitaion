@@ -27,6 +27,9 @@ export function WeddingLocation() {
           <span>Wedding</span>
           <span>LOCATION</span>
         </h2>
+        <p className="wedding-location-date">
+          <time dateTime="2027-02-20">Saturday, February 20, 2027</time>
+        </p>
         <div className="wedding-location-venues">
           {venues.map((venue) => (
             <article key={venue.label} className="wedding-location-card" aria-label={venue.label}>

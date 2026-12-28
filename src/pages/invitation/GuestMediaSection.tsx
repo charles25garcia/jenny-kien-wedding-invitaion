@@ -3,6 +3,7 @@ import {
   MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MEDIA_TYPES,
   isMediaItem, isMediaPage, requestGuestJson, uploadGuestFile, type MediaItem, type MediaPage,
 } from './guest-api'
+import { useInitialSectionLink } from './useInitialSectionLink'
 
 const PAGE_SIZE = 6
 
@@ -52,7 +53,7 @@ function MediaPreview({ item, onRemoved }: { item: MediaItem, onRemoved: () => v
 
 export function GuestMediaSection() {
   const formId = useId()
-  const sectionRef = useRef<HTMLElement>(null)
+  const sectionRef = useInitialSectionLink('guest-media')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadControllerRef = useRef<AbortController | null>(null)
   const uploadingRef = useRef(false)
@@ -65,35 +66,6 @@ export function GuestMediaSection() {
   const [data, setData] = useState<MediaPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [galleryError, setGalleryError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (window.location.hash !== '#guest-media') return
-    let active = true
-    let frame = window.requestAnimationFrame(scrollToSection)
-    const interactions = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
-    function scrollToSection() {
-      if (active && window.location.hash === '#guest-media') {
-        sectionRef.current?.scrollIntoView({ behavior: 'instant' })
-      }
-    }
-    function cancelCorrection() {
-      active = false
-    }
-    function correctAfterLoad() {
-      void (document.fonts?.ready ?? Promise.resolve()).then(() => {
-        if (active) frame = window.requestAnimationFrame(scrollToSection)
-      })
-    }
-    interactions.forEach((event) => window.addEventListener(event, cancelCorrection, { once: true }))
-    if (document.readyState === 'complete') correctAfterLoad()
-    else window.addEventListener('load', correctAfterLoad, { once: true })
-    return () => {
-      active = false
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('load', correctAfterLoad)
-      interactions.forEach((event) => window.removeEventListener(event, cancelCorrection))
-    }
-  }, [])
 
   useEffect(() => () => uploadControllerRef.current?.abort(), [])
 

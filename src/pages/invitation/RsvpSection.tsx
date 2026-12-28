@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
+import { useInitialSectionLink } from './useInitialSectionLink'
 
 interface RsvpConfirmation {
   id: number
@@ -19,6 +20,7 @@ function isConfirmation(value: unknown): value is RsvpConfirmation {
 
 export function RsvpSection({ onSaved }: { onSaved?: () => void }) {
   const formId = useId()
+  const sectionRef = useInitialSectionLink('rsvp')
   const submittingRef = useRef(false)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -79,15 +81,15 @@ export function RsvpSection({ onSaved }: { onSaved?: () => void }) {
   }
 
   return (
-    <section id="rsvp" aria-label="RSVP" className="rsvp-section">
+    <section ref={sectionRef} id="rsvp" aria-label="RSVP" className="rsvp-section">
       <div className="rsvp-content">
         <h2 id="rsvp-title" className="rsvp-heading" aria-label="Kindly RSVP">
           <span>Kindly</span>
           <span>RSVP</span>
         </h2>
         <p className="rsvp-introduction">
-          Kindly RSVP by <strong><time dateTime="2027-01-30">JANUARY 30, 2027</time></strong>.
-          {' '}We can't wait to share a day full of love, laughter, and unforgettable memories with you!
+          <span className="rsvp-deadline">Kindly RSVP by <strong><time dateTime="2027-01-30">JANUARY 30, 2027</time></strong>.</span>
+          <br />We can't wait to share a day full of love, laughter, and unforgettable memories with you!
         </p>
         <form className="rsvp-form" aria-labelledby={`${formId}-title`} onSubmit={submit} aria-busy={submitting}>
           <h3 id={`${formId}-title`}>Confirm Your Attendance</h3>

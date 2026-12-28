@@ -8,7 +8,7 @@ import { InvitationShell } from '../src/@core/components/InvitationShell'
 
 function renderWithNavigation() {
   const view = render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Menu', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Click here to navigate', exact: true }))
   return view
 }
 
@@ -18,11 +18,11 @@ function fillRsvpName(firstName = 'Test', lastName = 'Guest') {
 }
 
 describe('wedding invitation', () => {
-  it('starts invitation navigation collapsed and toggles it with Menu', () => {
+  it('starts invitation navigation collapsed and toggles it with the labeled button', () => {
     render(<InvitationShell><section id="home-page">Home content</section></InvitationShell>)
 
-    const toggle = screen.getByRole('button', { name: 'Menu', exact: true })
-    expect(toggle).not.toHaveTextContent('Menu')
+    const toggle = screen.getByRole('button', { name: 'Click here to navigate', exact: true })
+    expect(toggle).toHaveTextContent('Click here to navigate')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('navigation', { name: 'Invitation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Home', exact: true })).not.toBeInTheDocument()
@@ -39,7 +39,7 @@ describe('wedding invitation', () => {
   it('collapses navigation when a section link is selected', () => {
     render(<InvitationShell><section id="home-page">Home content</section></InvitationShell>)
 
-    const toggle = screen.getByRole('button', { name: 'Menu', exact: true })
+    const toggle = screen.getByRole('button', { name: 'Click here to navigate', exact: true })
     fireEvent.click(toggle)
     fireEvent.click(screen.getByRole('link', { name: 'Home', exact: true }))
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -47,10 +47,10 @@ describe('wedding invitation', () => {
     expect(screen.getByText('Home content')).toBeInTheDocument()
   })
 
-  it('closes navigation with Escape and returns focus to Menu', () => {
+  it('closes navigation with Escape and returns focus to the button', () => {
     render(<InvitationShell><section id="home-page">Home content</section></InvitationShell>)
 
-    const toggle = screen.getByRole('button', { name: 'Menu', exact: true })
+    const toggle = screen.getByRole('button', { name: 'Click here to navigate', exact: true })
     fireEvent.click(toggle)
     const link = screen.getByRole('link', { name: 'FAQs', exact: true })
     link.focus()
@@ -485,6 +485,7 @@ describe('wedding invitation', () => {
     renderWithNavigation()
 
     const section = screen.getByRole('region', { name: 'Wedding Location' })
+    expect(within(section).getByText('Saturday, February 20, 2027')).toHaveAttribute('datetime', '2027-02-20')
     expect(screen.getByRole('region', { name: 'Our Love Story' }).nextElementSibling).toBe(section)
     expect(section.nextElementSibling).toBe(screen.getByRole('region', { name: 'Dress Code' }))
     const ceremony = within(section).getByRole('article', { name: 'Ceremony' })
@@ -746,7 +747,7 @@ describe('wedding invitation', () => {
     const section = screen.getByRole('region', { name: 'Save the Date' })
     const link = screen.getByRole('link', { name: 'Save the Date' })
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt > 0) fireEvent.click(screen.getByRole('button', { name: 'Menu', exact: true }))
+      if (attempt > 0) fireEvent.click(screen.getByRole('button', { name: 'Click here to navigate', exact: true }))
       const content = section.firstElementChild
       fireEvent.click(link)
       expect(section.firstElementChild).toBe(content)

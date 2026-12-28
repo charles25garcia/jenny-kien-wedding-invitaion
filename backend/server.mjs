@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
-import { createReadStream, createWriteStream, mkdirSync } from 'node:fs';
+import { createReadStream, createWriteStream, mkdirSync, readFileSync } from 'node:fs';
 import { rename, rm, stat, statfs } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
@@ -8,6 +8,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { seating } from '../worker/seating.mjs';
 
 const BODY_LIMIT = 8 * 1024;
 const MAX_FILE_BYTES = 1024 ** 3;
@@ -16,6 +17,15 @@ const MEDIA_TYPES = new Map([
   ['image/gif', 'gif'], ['video/mp4', 'mp4'], ['video/webm', 'webm'],
 ]);
 const DEFAULT_DATABASE = fileURLToPath(new URL('./data/rsvp.sqlite', import.meta.url));
+
+function validateSeatingOrigin(value) {
+  if (value === undefined || value === '') return null;
+  try {
+    const url = new URL(value);
+    if (typeof value === 'string' && ['http:', 'https:'].includes(url.protocol) && value === url.origin) return value;
+  } catch {}
+  throw new Error('SEATING_ALLOWED_ORIGIN must be a single HTTP or HTTPS origin without a path');
+}
 
 export function readConfig(env = process.env) {
   const portText = env.PORT ?? '3001';
@@ -31,7 +41,10 @@ export function readConfig(env = process.env) {
   if (!databasePath.trim() || databasePath.includes('\0')) {
     throw new Error('SQLITE_PATH must be a nonempty file path');
   }
-  return { port: Number(portText), host, databasePath: resolve(databasePath) };
+  return {
+    port: Number(portText), host, databasePath: resolve(databasePath),
+    seatingAllowedOrigin: validateSeatingOrigin(env.SEATING_ALLOWED_ORIGIN),
+  };
 }
 
 function respond(res, status, body) {
@@ -181,10 +194,15 @@ async function streamMedia(req, res, directory, record) {
   else await pipeline(createReadStream(filePath, { start, end }), res);
 }
 
-export function createRsvpServer(databasePath, { maxFileBytes = MAX_FILE_BYTES } = {}) {
+export function createRsvpServer(databasePath, {
+  maxFileBytes = MAX_FILE_BYTES,
+  seatingAdminPassword = process.env.SEATING_ADMIN_PASSWORD,
+  seatingAllowedOrigin = process.env.SEATING_ALLOWED_ORIGIN,
+} = {}) {
   if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes < 1 || maxFileBytes > MAX_FILE_BYTES) {
     throw new Error('Invalid upload file size limit');
   }
+  const allowedOrigin = validateSeatingOrigin(seatingAllowedOrigin);
   mkdirSync(dirname(databasePath), { recursive: true });
   const uploadDirectory = join(dirname(databasePath), 'uploads');
   mkdirSync(uploadDirectory, { recursive: true });
@@ -208,6 +226,7 @@ export function createRsvpServer(databasePath, { maxFileBytes = MAX_FILE_BYTES }
       );
       CREATE INDEX IF NOT EXISTS rsvps_attending ON rsvps (attending, id);
     `);
+    db.exec(readFileSync(new URL('../worker/migrations/0002_seating.sql', import.meta.url), 'utf8'));
     db.exec('BEGIN IMMEDIATE');
     try {
       const columns = db.prepare('PRAGMA table_info(rsvps)').all().map((column) => column.name);
@@ -229,11 +248,52 @@ export function createRsvpServer(databasePath, { maxFileBytes = MAX_FILE_BYTES }
     const mediaById = db.prepare('SELECT * FROM media WHERE id = ?');
     const insertMedia = db.prepare('INSERT INTO media (id, name, storage_name, mime, bytes) VALUES (?, ?, ?, ?, ?)');
     const deleteMedia = db.prepare('DELETE FROM media WHERE id = ?');
+    const seatingDb = {
+      prepare(sql) {
+        return {
+          bind(...args) {
+            return {
+              first: async () => db.prepare(sql).get(...args) ?? null,
+              all: async () => ({ results: db.prepare(sql).all(...args) }),
+            };
+          },
+        };
+      },
+    };
+    const seatingAttempts = new Map();
     let activeUploads = 0;
     const server = createServer(async (req, res) => {
       try {
-        const url = new URL(req.url, 'http://localhost');
+        const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
         const path = url.pathname;
+        if (path === '/api/seating' || path.startsWith('/api/seating/admin')) {
+          const request = { url: url.href, method: req.method, headers: new Headers(req.headers) };
+          const readSeatingJson = async () => {
+            if (!/^application\/json(?:\s*;.*)?$/i.test(req.headers['content-type'] ?? '')) {
+              throw requestError(415, 'Content-Type must be application/json.');
+            }
+            let body;
+            try {
+              body = JSON.parse(await readBody(req));
+            } catch (error) {
+              if (error instanceof SyntaxError) throw requestError(400, 'Invalid JSON.');
+              throw error;
+            }
+            if (!body || typeof body !== 'object' || Array.isArray(body)) throw requestError(400, 'Invalid request.');
+            return body;
+          };
+          const rateLimit = async () => {
+            const now = Date.now();
+            for (const [key, entry] of seatingAttempts) if (entry.expires <= now) seatingAttempts.delete(key);
+            const key = req.socket.remoteAddress || 'unknown';
+            const entry = seatingAttempts.get(key) ?? { count: 0, expires: now + 60_000 };
+            if (++entry.count > 30) throw requestError(429, 'Too many requests. Please retry in a minute.');
+            seatingAttempts.set(key, entry);
+          };
+          const response = await seating(request, seatingDb, seatingAdminPassword, readSeatingJson, rateLimit, allowedOrigin);
+          respond(res, response.status, await response.json());
+          return;
+        }
         if (req.method === 'GET' && path === '/api/health') {
           health.get();
           respond(res, 200, { status: 'ok' });
@@ -436,7 +496,7 @@ async function main() {
   }
   let app;
   try {
-    app = createRsvpServer(config.databasePath);
+    app = createRsvpServer(config.databasePath, { seatingAllowedOrigin: config.seatingAllowedOrigin ?? '' });
     app.server.on('error', () => {
       console.error('Failed to start RSVP server');
       app.closeDatabase();
