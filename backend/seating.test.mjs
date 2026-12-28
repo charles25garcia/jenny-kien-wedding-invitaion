@@ -38,6 +38,7 @@ test('seating API persists and applies capacity across local servers', async (t)
   const missing = await fetch(`${base(2)}/api/seating/admin`);
   assert.equal(missing.status, 503);
   assert.match((await missing.json()).error, /not configured/);
+  assert.equal((await fetch(`${base(2)}/api/attendees`)).status, 503);
   const sameOrigin = await fetch(`${base(0)}/api/seating/admin/tables`, {
     method: 'POST',
     headers: { Authorization: 'Bearer test seating password', Origin: base(0), 'Content-Type': 'application/json' },

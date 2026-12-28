@@ -10,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createRsvpServer, readConfig } from './server.mjs';
 
 const testData = fileURLToPath(new URL('./test-data/', import.meta.url));
+const adminHeaders = { Authorization: 'Bearer test seating password' };
 
 test('configuration rejects invalid values', () => {
   assert.equal(readConfig({}).port, 3001);
@@ -34,7 +35,7 @@ test('confirmed attendees and streamed media remain persistent and validate requ
   let app;
   let base;
   async function start() {
-    app = createRsvpServer(databasePath, { maxFileBytes: png.length });
+    app = createRsvpServer(databasePath, { maxFileBytes: png.length, seatingAdminPassword: 'test seating password' });
     await new Promise((resolve, reject) => {
       app.server.once('error', reject);
       app.server.listen(0, '127.0.0.1', resolve);
@@ -63,20 +64,25 @@ test('confirmed attendees and streamed media remain persistent and validate requ
       });
       assert.equal(response.status, 201);
     }
-    const all = await (await fetch(`${base}/api/attendees?limit=1`)).json();
+    assert.equal((await fetch(`${base}/api/attendees`)).status, 401);
+    assert.equal((await fetch(`${base}/api/attendees`, { headers: { Authorization: 'Bearer wrong' } })).status, 401);
+    const response = await fetch(`${base}/api/attendees?limit=1`, { headers: adminHeaders });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const all = await response.json();
     assert.equal(all.total, 2);
     assert.equal(all.matchedCount, 2);
     assert.equal(all.attendees.length, 1);
     assert.equal(all.attendees[0].name, '100%_ Guest');
     assert.match(all.attendees[0].confirmedAt, /^\d{4}-/);
-    const filtered = await (await fetch(`${base}/api/attendees?search=${encodeURIComponent('%_')}`)).json();
+    const filtered = await (await fetch(`${base}/api/attendees?search=${encodeURIComponent('%_')}`, { headers: adminHeaders })).json();
     assert.equal(filtered.total, 2);
     assert.equal(filtered.matchedCount, 1);
     assert.equal(filtered.attendees[0].name, '100%_ Guest');
-    const injected = await (await fetch(`${base}/api/attendees?search=${encodeURIComponent("' OR 1=1--")}`)).json();
+    const injected = await (await fetch(`${base}/api/attendees?search=${encodeURIComponent("' OR 1=1--")}`, { headers: adminHeaders })).json();
     assert.equal(injected.matchedCount, 0);
     for (const query of ['limit=0', 'limit=51', 'offset=-1', 'search=' + 'x'.repeat(121)]) {
-      assert.equal((await fetch(`${base}/api/attendees?${query}`)).status, 400);
+      assert.equal((await fetch(`${base}/api/attendees?${query}`, { headers: adminHeaders })).status, 400);
     }
   });
 
@@ -169,7 +175,7 @@ test('confirmed attendees and streamed media remain persistent and validate requ
   await t.test('files and confirmations remain available after restarting the server', async () => {
     await stop();
     await start();
-    assert.equal((await (await fetch(`${base}/api/attendees`)).json()).total, 2);
+    assert.equal((await (await fetch(`${base}/api/attendees`, { headers: adminHeaders })).json()).total, 2);
     assert.equal((await (await fetch(`${base}/api/media`)).json()).total, 1);
     assert.deepEqual(Buffer.from(await (await fetch(`${base}${uploaded.url}`)).arrayBuffer()), png);
   });
@@ -332,7 +338,7 @@ test('upgrading an existing RSVP database preserves names without guessing their
     INSERT INTO rsvps (name, attending) VALUES ('Legacy Guest', 1), ('LEGACY  GUEST', 0);
   `);
   legacy.close();
-  const app = createRsvpServer(databasePath);
+  const app = createRsvpServer(databasePath, { seatingAdminPassword: 'test seating password' });
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     await new Promise((resolve) => app.server.close(resolve));
@@ -340,7 +346,7 @@ test('upgrading an existing RSVP database preserves names without guessing their
     rmSync(directory, { recursive: true, force: true });
   });
   const base = `http://127.0.0.1:${app.server.address().port}`;
-  const attendees = await (await fetch(`${base}/api/attendees`)).json();
+  const attendees = await (await fetch(`${base}/api/attendees`, { headers: adminHeaders })).json();
   assert.equal(attendees.total, 1);
   assert.equal(attendees.attendees[0].name, 'Legacy Guest');
   const duplicate = await fetch(`${base}/api/rsvp`, {

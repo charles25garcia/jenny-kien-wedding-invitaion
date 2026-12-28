@@ -18,7 +18,7 @@ function isConfirmation(value: unknown): value is RsvpConfirmation {
     && 'attending' in value && typeof value.attending === 'boolean'
 }
 
-export function RsvpSection({ onSaved }: { onSaved?: () => void }) {
+export function RsvpSection() {
   const formId = useId()
   const sectionRef = useInitialSectionLink('rsvp')
   const submittingRef = useRef(false)
@@ -70,7 +70,6 @@ export function RsvpSection({ onSaved }: { onSaved?: () => void }) {
       setFirstName('')
       setLastName('')
       setAttending(null)
-      onSaved?.()
     } catch (requestError) {
       console.error('Unable to save RSVP', requestError)
       setError('Unable to save your RSVP. Please try again.')
@@ -147,7 +146,7 @@ export function RsvpSection({ onSaved }: { onSaved?: () => void }) {
                 : 'Thank you. We’ve saved that you are unable to attend.'}
             </p>
           )}
-          <p className="rsvp-privacy">Your name and attendance response will be saved. If you confirm attendance, your name will appear in the public attendee list. Never submit passwords.</p>
+          <p className="rsvp-privacy">Your name and attendance response will be saved. Confirmed names are visible to the couple. Never submit passwords.</p>
         </form>
       </div>
     </section>

@@ -1470,11 +1470,23 @@ body {
 }
 
 .wedding-location-details h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35em;
   font-family: "Anton", var(--font-sans);
   font-size: clamp(1.925rem, 4.18vw, 3.3rem);
   font-weight: 400;
   letter-spacing: 0.027em;
   text-transform: uppercase;
+}
+
+.wedding-location-details h3 time {
+  flex-shrink: 0;
+  font-family: "Montserrat", var(--font-sans);
+  font-size: 0.8em;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .wedding-location-name {
@@ -1515,6 +1527,12 @@ body {
 @media (max-width: 640px) {
   .wedding-location-venues {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .wedding-location-details h3 {
+    font-size: clamp(1.45rem, 3vw, 2rem);
   }
 }
 

@@ -9,6 +9,8 @@ const venues = [
     address: 'Three Kings Parish Church Compound, Delos Reyes St., Gapan City, Nueva Ecija',
     photo: ceremonyPhoto,
     map: 'https://maps.app.goo.gl/r4TcrmaE8QKHZPM97',
+    time: "1:30 PM",
+    dateTime: '13:30',
   },
   {
     label: 'Reception',
@@ -16,6 +18,8 @@ const venues = [
     address: '7XR6+7CM, Purok Garcia, Brgy. Sto. Cristo, Gapan City, Nueva Ecija',
     photo: receptionPhoto,
     map: 'https://maps.app.goo.gl/Wdssrax4H8r6YxjG8',
+    time: "4:00 PM",
+    dateTime: '16:00',
   },
 ]
 
@@ -35,7 +39,7 @@ export function WeddingLocation() {
             <article key={venue.label} className="wedding-location-card" aria-label={venue.label}>
               <img src={venue.photo} alt={`${venue.label} venue: ${venue.name}`} loading="lazy" />
               <div className="wedding-location-details">
-                <h3>{venue.label}</h3>
+                <h3><span>{venue.label}</span><time dateTime={venue.dateTime}>{venue.time}</time></h3>
                 <p className="wedding-location-name">{venue.name}</p>
                 <address>{venue.address}</address>
               </div>

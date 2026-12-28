@@ -68,7 +68,18 @@ test('RSVPs reject duplicate normalized names and list confirmed attendees', asy
   assert.equal(duplicate.status, 409);
   const missing = await request('/api/rsvp', post({ firstName: '', lastName: 'Guest', attending: true }));
   assert.equal(missing.status, 400);
-  const list = await (await request('/api/attendees?search=Guest')).json();
+  assert.equal((await request('/api/attendees')).status, 401);
+  assert.equal((await request('/api/attendees', { headers: { Authorization: 'Bearer wrong' } })).status, 401);
+  const missingPassword = await handler.fetch(new Request('https://example.test/api/attendees'), {});
+  assert.equal(missingPassword.status, 503);
+  const limited = await handler.fetch(new Request('https://example.test/api/attendees'), {
+    SEATING_ADMIN_PASSWORD: 'secret', MEDIA_RATE: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(limited.status, 429);
+  const response = await request('/api/attendees?search=Guest', { headers: { Authorization: 'Bearer test seating password' } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const list = await response.json();
   assert.equal(list.total, 1);
   assert.equal(list.matchedCount, 1);
   assert.equal(list.attendees[0].name, saved.name);

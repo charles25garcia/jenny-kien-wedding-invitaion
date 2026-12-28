@@ -39,6 +39,16 @@ async function passwordMatches(password, supplied) {
   return crypto.subtle.verify('HMAC', expectedKey, signature, message);
 }
 
+export async function authorizeAdmin(request, password, rateLimit) {
+  if (typeof password !== 'string' || !password) throw problem(503, 'Seating admin password is not configured.');
+  const header = request.headers.get('authorization') ?? '';
+  const match = /^Bearer (.+)$/i.exec(header);
+  if (!await passwordMatches(password, match?.[1] ?? '')) {
+    if (rateLimit) await rateLimit();
+    throw problem(401, 'Invalid seating admin credentials.');
+  }
+}
+
 export async function seating(request, db, password, readJson, rateLimit, allowedOrigin = null) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -48,13 +58,7 @@ export async function seating(request, db, password, readJson, rateLimit, allowe
     status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
   });
   if (isAdmin) {
-    if (typeof password !== 'string' || !password) throw problem(503, 'Seating admin password is not configured.');
-    const header = request.headers.get('authorization') ?? '';
-    const match = /^Bearer (.+)$/i.exec(header);
-    if (!await passwordMatches(password, match?.[1] ?? '')) {
-      if (rateLimit) await rateLimit();
-      throw problem(401, 'Invalid seating admin credentials.');
-    }
+    await authorizeAdmin(request, password, rateLimit);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       const origin = request.headers.get('origin');
       if (origin !== null && origin !== url.origin && origin !== allowedOrigin) {

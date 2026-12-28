@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { AttendeesSection } from '../src/pages/invitation/AttendeesSection'
+import { AttendeesPage, AttendeesSection } from '../src/pages/invitation/AttendeesSection'
 import { GuestMediaSection } from '../src/pages/invitation/GuestMediaSection'
 import { RsvpSection } from '../src/pages/invitation/RsvpSection'
 import { MAX_UPLOAD_BYTES, type MediaItem } from '../src/pages/invitation/guest-api'
@@ -18,7 +18,7 @@ describe('guest sections', () => {
         total: 21, matchedCount: searching ? 1 : 21,
       })
     })
-    render(<AttendeesSection />)
+    render(<AttendeesSection credential="test-password" />)
     expect(await screen.findByText('Confirmed attendees: 21')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next attendees' }))
     await waitFor(() => expect(fetchGuests).toHaveBeenCalledWith(expect.stringContaining('offset=20'), expect.anything()))
@@ -26,7 +26,8 @@ describe('guest sections', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ada' } })
     expect(await screen.findByRole('cell', { name: 'Ada' })).toBeInTheDocument()
     expect(screen.getByText('Confirmed attendees: 21 | Matching names: 1')).toBeInTheDocument()
-    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('search=Ada&limit=20&offset=0'), expect.anything())
+    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('search=Ada&limit=20&offset=0'),
+      expect.objectContaining({ headers: { Authorization: 'Bearer test-password' } }))
   })
 
   it('rejects invalid attendee responses and permits refresh without displaying a false zero count', async () => {
@@ -34,7 +35,7 @@ describe('guest sections', () => {
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(json({ attendees: [], total: '0', matchedCount: 0 }))
       .mockResolvedValueOnce(json({ attendees: [], total: 0, matchedCount: 0 }))
-    render(<AttendeesSection />)
+    render(<AttendeesSection credential="test-password" />)
     expect(await screen.findByRole('alert')).toHaveTextContent('invalid response')
     expect(screen.queryByText('Confirmed attendees: 0')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh attendees' }))
@@ -47,7 +48,7 @@ describe('guest sections', () => {
     const fetchGuests = vi.spyOn(globalThis, 'fetch')
       .mockReturnValueOnce(oldRequest)
       .mockResolvedValueOnce(json({ attendees: [{ id: 2, name: 'New Guest', confirmedAt }], total: 2, matchedCount: 1 }))
-    render(<AttendeesSection />)
+    render(<AttendeesSection credential="test-password" />)
     await waitFor(() => expect(fetchGuests).toHaveBeenCalledTimes(1))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'New' } })
     expect(await screen.findByRole('cell', { name: 'New Guest' })).toBeInTheDocument()
@@ -215,15 +216,35 @@ describe('guest sections', () => {
     expect(attempts).toBe(2)
   })
 
-  it('notifies the attendee section only after a valid RSVP has been saved', async () => {
-    const onSaved = vi.fn()
+  it('discloses that confirmed names are visible to the couple', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ id: 1, name: 'Test Guest', firstName: 'Test', lastName: 'Guest', attending: true }, 201))
-    render(<RsvpSection onSaved={onSaved} />)
+    render(<RsvpSection />)
     fireEvent.change(screen.getByRole('textbox', { name: 'First name*' }), { target: { value: 'Test' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Last name*' }), { target: { value: 'Guest' } })
     fireEvent.click(screen.getByRole('radio', { name: 'Yes, I will attend' }))
     fireEvent.submit(screen.getByRole('form'))
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
-    expect(screen.getByText(/your name will appear in the public attendee list/i)).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Your attendance has been confirmed')
+    expect(screen.getByText(/confirmed names are visible to the couple/i)).toBeInTheDocument()
+  })
+
+  it('requires the shared password before loading attendees and clears them on sign out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fetchGuests = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ error: 'Invalid seating admin credentials.' }, 401))
+      .mockImplementation(async () => json({ attendees: [{ id: 1, name: 'Guest', confirmedAt }], total: 1, matchedCount: 1 }))
+    render(<AttendeesPage />)
+    expect(fetchGuests).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Shared password'), { target: { value: 'wrong-password' } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Attendees login' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid seating admin credentials')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Shared password'), { target: { value: 'test-password' } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Attendees login' }))
+    expect(await screen.findByRole('cell', { name: 'Guest' })).toBeInTheDocument()
+    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('/api/attendees?'),
+      expect.objectContaining({ headers: { Authorization: 'Bearer test-password' } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Shared password')).toHaveValue('')
   })
 })

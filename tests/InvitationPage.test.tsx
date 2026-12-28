@@ -190,12 +190,11 @@ describe('wedding invitation', () => {
 
     const section = screen.getByRole('region', { name: 'RSVP', exact: true })
     expect(screen.getByRole('region', { name: 'FAQs' }).nextElementSibling).toBe(section)
-    const attendees = screen.getByRole('region', { name: 'Attendees' })
     const media = screen.getByRole('region', { name: 'Guest Photos and Videos' })
-    expect(section.nextElementSibling).toBe(attendees)
-    expect(attendees.nextElementSibling).toBe(media)
+    expect(screen.queryByRole('region', { name: 'Attendees' })).not.toBeInTheDocument()
+    expect(section.nextElementSibling).toBe(media)
     expect(media.nextElementSibling).toBe(screen.getByRole('region', { name: 'Prenup Photos' }))
-    expect(screen.getByRole('link', { name: 'Attendees', exact: true })).toHaveAttribute('href', '#attendees')
+    expect(screen.getByRole('link', { name: 'Attendees', exact: true })).toHaveAttribute('href', '/attendees')
     expect(screen.getByRole('link', { name: 'Photos & Videos', exact: true })).toHaveAttribute('href', '#guest-media')
     expect(screen.getAllByRole('region', { name: 'RSVP', exact: true })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'RSVP', exact: true })).toHaveAttribute('href', '#rsvp')
@@ -490,6 +489,8 @@ describe('wedding invitation', () => {
     expect(section.nextElementSibling).toBe(screen.getByRole('region', { name: 'Dress Code' }))
     const ceremony = within(section).getByRole('article', { name: 'Ceremony' })
     const reception = within(section).getByRole('article', { name: 'Reception' })
+    expect(within(ceremony).getByText('1:30 PM')).toHaveAttribute('datetime', '13:30')
+    expect(within(reception).getByText('4:00 PM')).toHaveAttribute('datetime', '16:00')
     expect(ceremony).toHaveTextContent('Minor Basilica & National Shrine of La Virgen Divina Pastora')
     expect(ceremony).toHaveTextContent('Three Kings Parish Church Compound, Delos Reyes St., Gapan City, Nueva Ecija')
     expect(reception).toHaveTextContent('Casa Granja 8 Events Venue')
@@ -818,7 +819,6 @@ describe('wedding invitation', () => {
       ['Reminders', '#reminders'],
       ['FAQs', '#faqs'],
       ['RSVP', '#rsvp'],
-      ['Attendees', '#attendees'],
       ['Photos & Videos', '#guest-media'],
       ['Prenup Photos', '#prenup-photos'],
     ]) {
@@ -827,7 +827,7 @@ describe('wedding invitation', () => {
 
     for (const link of within(navigation).getAllByRole('link')) {
       const target = link.getAttribute('href')
-      expect(target && document.getElementById(target.slice(1))).toBeInTheDocument()
+      if (target?.startsWith('#')) expect(document.getElementById(target.slice(1))).toBeInTheDocument()
     }
 
     expect(screen.getByRole('region', { name: 'Home' })).toHaveAttribute('tabindex', '-1')

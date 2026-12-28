@@ -140,11 +140,13 @@ export function SeatingSetupPage() {
 
   async function searchAttendees(event: FormEvent) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !credential) return
     setBusy(true)
     setError(null)
     try {
-      const payload = await requestGuestJson(`/api/attendees?${new URLSearchParams({ search: attendeeSearch.trim(), limit: '50', offset: '0' })}`)
+      const payload = await requestGuestJson(`/api/attendees?${new URLSearchParams({ search: attendeeSearch.trim(), limit: '50', offset: '0' })}`, {
+        headers: { Authorization: `Bearer ${credential}` },
+      })
       if (!isAttendeePage(payload)) throw new Error('The attendee server returned an invalid response.')
       setAttendees(payload.attendees)
       setNotice(payload.matchedCount > 50 ? 'Showing the first 50 matches. Refine your search to find more guests.' : `${payload.matchedCount} confirmed guests found.`)

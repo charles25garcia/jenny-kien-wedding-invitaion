@@ -131,7 +131,7 @@ export function InvitationShell({ children }: { children: ReactNode }) {
                 </a>
               </li>
               <li>
-                <a className="font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink" href="#attendees">
+                <a className="font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink" href="/attendees">
                   Attendees
                 </a>
               </li>

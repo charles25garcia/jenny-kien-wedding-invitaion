@@ -1,9 +1,50 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { isAttendeePage, requestGuestJson, type AttendeePage } from './guest-api'
 
 const PAGE_SIZE = 20
 
-export function AttendeesSection({ refreshVersion = 0 }: { refreshVersion?: number }) {
+export function AttendeesPage() {
+  const [password, setPassword] = useState('')
+  const [credential, setCredential] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const payload = await requestGuestJson('/api/attendees?limit=1', {
+        headers: { Authorization: `Bearer ${password}` },
+      })
+      if (!isAttendeePage(payload)) throw new Error('The attendee server returned an invalid response.')
+      setCredential(password)
+      setPassword('')
+    } catch (requestError) {
+      console.error('Unable to sign in to attendees', requestError)
+      setError(requestError instanceof Error ? requestError.message : 'Unable to sign in. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main>
+    <div className="seating-page">
+      <a href="/">Back to invitation</a>
+      <h1>Attendees</h1>
+      {!credential ? <form className="seating-form seating-form-search" onSubmit={login} aria-label="Attendees login">
+        <label>Shared password<input type="password" autoComplete="current-password" required value={password}
+          disabled={busy} onChange={(event) => setPassword(event.target.value)} /></label>
+        <button disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
+      </form> : <button type="button" onClick={() => { setCredential(null); setError(null) }}>Sign out</button>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+    {credential && <AttendeesSection credential={credential} />}
+  </main>
+}
+
+export function AttendeesSection({ credential }: { credential: string }) {
   const searchId = useId()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -19,7 +60,9 @@ export function AttendeesSection({ refreshVersion = 0 }: { refreshVersion?: numb
     const timer = window.setTimeout(async () => {
       try {
         const query = new URLSearchParams({ search: search.trim(), limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) })
-        const payload = await requestGuestJson(`/api/attendees?${query}`, { signal: controller.signal })
+        const payload = await requestGuestJson(`/api/attendees?${query}`, {
+          signal: controller.signal, headers: { Authorization: `Bearer ${credential}` },
+        })
         if (!isAttendeePage(payload)) throw new Error('The attendee server returned an invalid response.')
         if (!controller.signal.aborted) setData(payload)
       } catch (requestError) {
@@ -35,13 +78,13 @@ export function AttendeesSection({ refreshVersion = 0 }: { refreshVersion?: numb
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [search, page, reload, refreshVersion])
+  }, [search, page, reload, credential])
 
   return (
     <section id="attendees" aria-label="Attendees" className="guest-section">
       <div className="guest-content">
         <h2 className="guest-heading">Our Attendees</h2>
-        <p className="guest-introduction">Guests who have confirmed they will attend. This list is public.</p>
+        <p className="guest-introduction">Guests who have confirmed they will attend.</p>
         <div className="guest-card" aria-busy={loading}>
           <div className="guest-toolbar">
             <label htmlFor={searchId} className="guest-search">

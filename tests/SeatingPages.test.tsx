@@ -35,8 +35,8 @@ describe('seating pages', () => {
     let assigned = false
     const requests = vi.mocked(fetch).mockImplementation(async (input, options) => {
       const url = String(input)
-      if (url.startsWith('/api/attendees')) return json({ attendees: [{ id: 1, name: 'Ada Guest', confirmedAt: '2026-12-28T00:00:00Z' }], total: 1, matchedCount: 1 })
       expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer test-password')
+      if (url.startsWith('/api/attendees')) return json({ attendees: [{ id: 1, name: 'Ada Guest', confirmedAt: '2026-12-28T00:00:00Z' }], total: 1, matchedCount: 1 })
       if (options?.method === 'POST') {
         assigned = true
         return json(assignment, 201)
@@ -73,6 +73,18 @@ describe('seating pages', () => {
       render(<App />)
       expect(screen.getByRole('heading', { name: 'Find Your Table' })).toBeInTheDocument()
       expect(screen.queryByLabelText('Shared password')).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Home' })).not.toBeInTheDocument()
+    } finally {
+      history.replaceState(null, '', previous)
+    }
+  })
+
+  it('routes attendees to the password-protected page', () => {
+    const previous = location.href
+    history.replaceState(null, '', '/attendees')
+    try {
+      render(<App />)
+      expect(screen.getByRole('form', { name: 'Attendees login' })).toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'Home' })).not.toBeInTheDocument()
     } finally {
       history.replaceState(null, '', previous)

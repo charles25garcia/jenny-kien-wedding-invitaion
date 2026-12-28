@@ -4,7 +4,7 @@
 
 A public wedding invitation for Jenny and Kien. The site presents the couple, event schedule, venue and directions, calendar information, and RSVP contact details. Unprovided event information remains clearly marked as editable placeholders.
 
-The React frontend uses a standalone Node backend to store RSVP confirmations and uploaded-media metadata in SQLite. Guest photos and videos are stored on the backend disk. Confirmed attendee names and uploaded media are public. There is no login or hosting configuration. Supplied HTML and images guide the invitation content and styling.
+The React frontend uses a standalone Node backend to store RSVP confirmations and uploaded-media metadata in SQLite. Guest photos and videos are stored on the backend disk. The attendee list and seating setup require a shared password; uploaded media is public. Supplied HTML and images guide the invitation content and styling.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ The React frontend uses a standalone Node backend to store RSVP confirmations an
 - Page-specific UI and content live under `src/pages/invitation/`; cross-cutting page framing lives under `src/@core/components/`.
 - Event copy is static and editable in the invitation content module. RSVP confirmations are stored in the backend's SQLite database, not in each guest's browser.
 - The home photo is the user-authorized image bundled at `src/pages/invitation/assets/wedding-photo.jpg`. It is enlarged by 5% around its center and clipped to the section, without resizing the caption or changing the section height. Its caption uses locally bundled Sloop Script Pro for The Wedding of and Manison Condensed Light for the names and date, matching the supplied screenshots. The date is a single text value, 02.20.2027, without hand-drawn digits. The monogram is centered within the caption at every viewport width. No component library is used.
-- Link previews use Open Graph metadata in `index.html` and the supplied photo at `public/wedding-share-preview-v1.jpg`. Messaging platforms may cache earlier previews and crop the image.
+- Link previews use Open Graph metadata in `index.html` and the supplied photo at `public/wedding-share-preview-v2.jpg`. Messaging platforms may cache earlier previews and crop the image.
 
 ## Setup and verification
 
@@ -45,9 +45,9 @@ Set `SEATING_ADMIN_PASSWORD` using `npx wrangler secret put SEATING_ADMIN_PASSWO
 
 For local Vite development, set `SEATING_ALLOWED_ORIGIN` to `http://127.0.0.1:5173` before starting the backend. It must match the browser's frontend origin exactly. Cloudflare accepts only its own origin for seating changes.
 
-Attendees follows RSVP and shows a public table of confirmed attendees, a total count, name search, refresh, and 20-row pagination. Declined responses are excluded. Saving an RSVP refreshes this table. The RSVP form explains that confirmed names are public.
+`/attendees` requires the same shared password as seating setup. It shows confirmed attendees, a total count, name search, refresh, and 20-row pagination. Declined responses are excluded. The API requires the password for every request, and the page holds it in memory only until sign-out or reload.
 
-Guest Photos and Videos follows Attendees. Visitors can select up to five files per submission, with a 1 GiB (1,073,741,824-byte) limit per file. JPEG, PNG, WebP, GIF, MP4, and WebM are supported. Successful files stay saved if a later file fails; retry uploads only the remaining files. The public gallery shows six items per page, with image/video previews, downloads, counts, refresh, and pagination. Anyone can permanently remove a gallery item after a confirmation prompt.
+Guest Photos and Videos follows RSVP. Visitors can select up to five files per submission, with a 1 GiB (1,073,741,824-byte) limit per file. JPEG, PNG, WebP, GIF, MP4, and WebM are supported. Successful files stay saved if a later file fails; retry uploads only the remaining files. The public gallery shows six items per page, with image/video previews, downloads, counts, refresh, and pagination. Anyone can permanently remove a gallery item after a confirmation prompt.
 
 The `#guest-media` link opens the guest upload section directly.
 
@@ -63,7 +63,7 @@ Kindly RSVP follows Wedding FAQs and replaces the placeholder contact section. T
 
 Run `npm run dev:backend` in a second terminal alongside `npm run dev`. Vite proxies `/api` to `127.0.0.1:3001`. The backend requires Node 22.13 or newer and has no external dependencies. On Node 22, `node:sqlite` reports an experimental warning. Start without watch mode using `npm run start:backend`. The default database is `backend/data/rsvp.sqlite` and is excluded from Git. `HOST`, `PORT`, and `SQLITE_PATH` configure the server; changing its port also requires updating the Vite proxy.
 
-The backend exposes `POST /api/rsvp`, `GET /api/health`, `GET /api/attendees`, `GET /api/media`, `POST /api/media`, and `GET`/`HEAD`/`DELETE /api/media/:id`. Each successful RSVP stores first and last names separately, along with their combined display name, attendance choice, and timestamp. Names are trimmed and the combined name is limited to 120 characters. Existing RSVP names remain unchanged; their separate name fields are left empty because their original parts are unknown. Attendee queries accept `search`, `limit`, and `offset`; media queries accept `limit` and `offset`. Pagination limits range from 1 to 50. Search treats `%` and `_` literally.
+The backend exposes `POST /api/rsvp`, `GET /api/health`, `GET /api/attendees`, `GET /api/media`, `POST /api/media`, and `GET`/`HEAD`/`DELETE /api/media/:id`. Attendee requests require the shared password as a bearer token. Each successful RSVP stores first and last names separately, along with their combined display name, attendance choice, and timestamp. Names are trimmed and the combined name is limited to 120 characters. Existing RSVP names remain unchanged; their separate name fields are left empty because their original parts are unknown. Attendee queries accept `search`, `limit`, and `offset`; media queries accept `limit` and `offset`. Pagination limits range from 1 to 50. Search treats `%` and `_` literally.
 
 RSVP names must be unique regardless of attendance. First and last names are compared separately, ignoring case, repeated whitespace, and Unicode canonical differences. For older records without separate fields, the combined name is compared. Existing duplicates are retained; new duplicates receive HTTP 409. The duplicate check and insertion share a SQLite write transaction to prevent concurrent submissions from creating duplicates.
 
@@ -144,7 +144,7 @@ The Save the Date invitation uses the supplied Paulo and Jenny / THE WEDDING art
 
 Dress Code follows Wedding Location and is linked from the header. The ivory section has a sage border, supplied Dress Code heading artwork scaled proportionally, supplied sponsor and guest outfit illustrations, and labeled color swatches. Principal sponsors wear champagne gold (ladies) and black (gentlemen); secondary sponsors wear dusty blue (ladies) and light gray (gentlemen). Guests are asked to wear formal or semi-formal attire in beige and blue, avoiding the casual and white attire listed in the supplied guidance. The guest figures are scaled to matching heights; the first formal couple is cropped to match the supplied reference. The supplied couple photo appears below all instructions within the same section, filling the page width and scaled proportionally without cropping. The instructions retain their inset spacing and centered border. The section uses the shared viewport transition.
 
-Wedding Location follows Love Story and is linked from the header. It displays Saturday, February 20, 2027 below its heading. It uses the supplied floral background and venue photos, with ceremony and reception cards side by side. The cards display the supplied Gapan City venue names and addresses, with separate View Map links that open in a new tab. The section uses the shared viewport transition. Existing unconfigured Details remain unchanged.
+Wedding Location follows Love Story and is linked from the header. It displays Saturday, February 20, 2027 below its heading. It uses the supplied floral background and venue photos, with ceremony and reception cards side by side. The cards display the venue times, Gapan City venue names and addresses, with separate View Map links that open in a new tab. The section uses the shared viewport transition. Existing unconfigured Details remain unchanged.
 
 Celebration Countdown follows the Save the Date invitation, with a 2rem top margin, a Countdown header link, and the shared viewport transition. Its video starts muted when it enters view and retains native playback controls. If autoplay is unavailable, visitors can use those controls. The supplied Celebration Countdown heading artwork scales proportionally. The timer is centered with black text and a thin black border. The countdown updates once per second to February 20, 2027 at midnight in Manila (UTC+08:00), matching the supplied reference, and stays at zero after that time. It runs locally without the Canva or TickCounter iframe.
 
@@ -154,7 +154,7 @@ The Wedding Playlist uses the supplied heading artwork scaled proportionally and
 
 When the embedded Spotify player reports playback starting, background audio stops for the rest of the visit, including pending autoplay retries and playlist advancement. Playback messages are accepted only from the Spotify iframe at `https://open.spotify.com`. Pausing Spotify does not restart the background audio. Music played in a separate Spotify app or browser tab cannot be detected by this page.
 
-The `/` route is a single public invitation page. The header links to existing invitation sections. Home and the brand link target the focusable `home-page` section. RSVP responses are saved by the backend, and confirmed names appear in the public attendee table. Guest photos and videos appear in the public gallery after successful uploads.
+The `/` route is a public invitation page. The header links to invitation sections and the separate attendee page. Home and the brand link target the focusable `home-page` section. RSVP responses are saved by the backend, and confirmed names appear in the password-protected attendee table. Guest photos and videos appear in the public gallery after successful uploads.
 
 The layout supports keyboard navigation, visible focus, and semantic headings and landmarks. Section links scroll smoothly unless reduced motion is requested.
 

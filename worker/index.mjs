@@ -1,4 +1,4 @@
-import { seating } from './seating.mjs';
+import { authorizeAdmin, seating } from './seating.mjs';
 
 const MAX_FILE_BYTES = 1024 ** 3;
 const MAX_STORAGE_BYTES = 20 * 1024 ** 3;
@@ -285,18 +285,22 @@ export default {
       const url = new URL(request.url);
       const { pathname } = url;
       if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      const rateLimitAdmin = env.MEDIA_RATE && (async () => {
+        const { success } = await env.MEDIA_RATE.limit({ key: `seating:${request.headers.get('CF-Connecting-IP') || 'unknown'}` });
+        if (!success) throw problem(429, 'Too many requests. Please retry in a minute.');
+      });
       if (pathname === '/api/seating' || pathname.startsWith('/api/seating/admin')) {
-        return await seating(request, env.DB, env.SEATING_ADMIN_PASSWORD, () => readJson(request), env.MEDIA_RATE && (async () => {
-          const { success } = await env.MEDIA_RATE.limit({ key: `seating:${request.headers.get('CF-Connecting-IP') || 'unknown'}` });
-          if (!success) throw problem(429, 'Too many requests. Please retry in a minute.');
-        }));
+        return await seating(request, env.DB, env.SEATING_ADMIN_PASSWORD, () => readJson(request), rateLimitAdmin);
       }
       if (request.method === 'GET' && pathname === '/api/health') {
         await env.DB.prepare('SELECT 1').first();
         return json({ status: 'ok' });
       }
       if (request.method === 'POST' && pathname === '/api/rsvp') return await createRsvp(request, env);
-      if (request.method === 'GET' && pathname === '/api/attendees') return await listAttendees(url, env);
+      if (request.method === 'GET' && pathname === '/api/attendees') {
+        await authorizeAdmin(request, env.SEATING_ADMIN_PASSWORD, rateLimitAdmin);
+        return await listAttendees(url, env);
+      }
       if (request.method === 'GET' && pathname === '/api/media') return await listMedia(url, env);
       if ((request.method === 'GET' || request.method === 'HEAD') && pathname.startsWith('/api/media/')) {
         return await getMedia(request, env, pathname.slice('/api/media/'.length));

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { invitation } from "./invitation-content";
 import weddingPhoto from "./assets/wedding-photo.jpg";
 import saveTheDatePhoto from "./assets/save-the-date-photo.jpg";
@@ -17,7 +17,6 @@ import { Reminders } from "./Reminders";
 import { WeddingFaqs } from "./WeddingFaqs";
 import { RsvpSection } from "./RsvpSection";
 import { PrenupPhotos } from "./PrenupPhotos";
-import { AttendeesSection } from "./AttendeesSection";
 import { GuestMediaSection } from "./GuestMediaSection";
 // import introCaption from './assets/intro-caption.png'
 
@@ -37,7 +36,6 @@ export function InvitationPage() {
   const homeRef = useRef<HTMLElement>(null);
   const spotifyFrameRef = useRef<HTMLIFrameElement>(null);
   const monogramId = useId();
-  const [attendeeRefresh, setAttendeeRefresh] = useState(0);
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -425,8 +423,7 @@ export function InvitationPage() {
       <Nuptials />
       <Reminders />
       <WeddingFaqs />
-      <RsvpSection onSaved={() => setAttendeeRefresh((value) => value + 1)} />
-      <AttendeesSection refreshVersion={attendeeRefresh} />
+      <RsvpSection />
       <GuestMediaSection />
       <PrenupPhotos />
     </>

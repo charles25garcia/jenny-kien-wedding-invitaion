@@ -8,7 +8,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { seating } from '../worker/seating.mjs';
+import { authorizeAdmin, seating } from '../worker/seating.mjs';
 
 const BODY_LIMIT = 8 * 1024;
 const MAX_FILE_BYTES = 1024 ** 3;
@@ -266,6 +266,14 @@ export function createRsvpServer(databasePath, {
       try {
         const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
         const path = url.pathname;
+        const rateLimitAdmin = async () => {
+          const now = Date.now();
+          for (const [key, entry] of seatingAttempts) if (entry.expires <= now) seatingAttempts.delete(key);
+          const key = req.socket.remoteAddress || 'unknown';
+          const entry = seatingAttempts.get(key) ?? { count: 0, expires: now + 60_000 };
+          if (++entry.count > 30) throw requestError(429, 'Too many requests. Please retry in a minute.');
+          seatingAttempts.set(key, entry);
+        };
         if (path === '/api/seating' || path.startsWith('/api/seating/admin')) {
           const request = { url: url.href, method: req.method, headers: new Headers(req.headers) };
           const readSeatingJson = async () => {
@@ -282,15 +290,7 @@ export function createRsvpServer(databasePath, {
             if (!body || typeof body !== 'object' || Array.isArray(body)) throw requestError(400, 'Invalid request.');
             return body;
           };
-          const rateLimit = async () => {
-            const now = Date.now();
-            for (const [key, entry] of seatingAttempts) if (entry.expires <= now) seatingAttempts.delete(key);
-            const key = req.socket.remoteAddress || 'unknown';
-            const entry = seatingAttempts.get(key) ?? { count: 0, expires: now + 60_000 };
-            if (++entry.count > 30) throw requestError(429, 'Too many requests. Please retry in a minute.');
-            seatingAttempts.set(key, entry);
-          };
-          const response = await seating(request, seatingDb, seatingAdminPassword, readSeatingJson, rateLimit, allowedOrigin);
+          const response = await seating(request, seatingDb, seatingAdminPassword, readSeatingJson, rateLimitAdmin, allowedOrigin);
           respond(res, response.status, await response.json());
           return;
         }
@@ -300,6 +300,7 @@ export function createRsvpServer(databasePath, {
           return;
         }
         if (req.method === 'GET' && path === '/api/attendees') {
+          await authorizeAdmin({ headers: new Headers(req.headers) }, seatingAdminPassword, rateLimitAdmin);
           const { limit, offset } = readPage(url, 20);
           const search = url.searchParams.get('search') ?? '';
           if (search.length > 120 || /[\u0000-\u001f\u007f-\u009f]/.test(search)) {
