@@ -1,0 +1,41 @@
+{
+  "name": "wedding-invitation",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "npm run build:cloudflare",
+    "watch_dir": ["src", "public"]
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wedding-rsvp",
+      "database_id": "c746839a-b661-4adc-ad8f-b1c44e215030",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "wedding-guest-media"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "MEDIA_RATE",
+      "namespace_id": "723980001",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "PART_RATE",
+      "namespace_id": "723980002",
+      "simple": { "limit": 1200, "period": 60 }
+    }
+  ]
+}

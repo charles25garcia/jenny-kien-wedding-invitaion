@@ -1,0 +1,168 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { AttendeesSection } from '../src/pages/invitation/AttendeesSection'
+import { GuestMediaSection } from '../src/pages/invitation/GuestMediaSection'
+import { RsvpSection } from '../src/pages/invitation/RsvpSection'
+import { MAX_UPLOAD_BYTES, type MediaItem } from '../src/pages/invitation/guest-api'
+
+const confirmedAt = '2026-12-27T00:00:00.000Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+
+describe('guest sections', () => {
+  it('shows attendee counts, searches names, and requests subsequent pages', async () => {
+    const fetchGuests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const query = new URL(String(input), 'http://localhost').searchParams
+      const searching = query.get('search') === 'Ada'
+      return json({
+        attendees: [{ id: 1, name: searching ? 'Ada' : 'Guest', confirmedAt }],
+        total: 21, matchedCount: searching ? 1 : 21,
+      })
+    })
+    render(<AttendeesSection />)
+    expect(await screen.findByText('Confirmed attendees: 21')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next attendees' }))
+    await waitFor(() => expect(fetchGuests).toHaveBeenCalledWith(expect.stringContaining('offset=20'), expect.anything()))
+    await waitFor(() => expect(screen.getByRole('cell', { name: '21', exact: true })).toBeInTheDocument())
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ada' } })
+    expect(await screen.findByRole('cell', { name: 'Ada' })).toBeInTheDocument()
+    expect(screen.getByText('Confirmed attendees: 21 | Matching names: 1')).toBeInTheDocument()
+    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('search=Ada&limit=20&offset=0'), expect.anything())
+  })
+
+  it('rejects invalid attendee responses and permits refresh without displaying a false zero count', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ attendees: [], total: '0', matchedCount: 0 }))
+      .mockResolvedValueOnce(json({ attendees: [], total: 0, matchedCount: 0 }))
+    render(<AttendeesSection />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('invalid response')
+    expect(screen.queryByText('Confirmed attendees: 0')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh attendees' }))
+    expect(await screen.findByText('No confirmed attendees yet.')).toBeInTheDocument()
+  })
+
+  it('ignores an obsolete attendee response after the search changes', async () => {
+    let resolveOld!: (response: Response) => void
+    const oldRequest = new Promise<Response>((resolve) => { resolveOld = resolve })
+    const fetchGuests = vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(oldRequest)
+      .mockResolvedValueOnce(json({ attendees: [{ id: 2, name: 'New Guest', confirmedAt }], total: 2, matchedCount: 1 }))
+    render(<AttendeesSection />)
+    await waitFor(() => expect(fetchGuests).toHaveBeenCalledTimes(1))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'New' } })
+    expect(await screen.findByRole('cell', { name: 'New Guest' })).toBeInTheDocument()
+    await act(async () => {
+      resolveOld(json({ attendees: [{ id: 1, name: 'Old Guest', confirmedAt }], total: 1, matchedCount: 1 }))
+    })
+    expect(screen.queryByRole('cell', { name: 'Old Guest' })).not.toBeInTheDocument()
+  })
+
+  it('enforces five-file and 1 GB limits before uploading and requires public-sharing permission', async () => {
+    const fetchGuests = vi.spyOn(globalThis, 'fetch')
+    render(<GuestMediaSection />)
+    const picker = screen.getByLabelText('Photos and videos')
+    const files = Array.from({ length: 6 }, (_, index) => new File(['photo'], `${index}.png`, { type: 'image/png' }))
+    fireEvent.change(picker, { target: { files } })
+    expect(screen.getByRole('alert')).toHaveTextContent('up to five files')
+    const oversized = new File(['photo'], 'large.png', { type: 'image/png' })
+    Object.defineProperty(oversized, 'size', { value: MAX_UPLOAD_BYTES + 1 })
+    fireEvent.change(picker, { target: { files: [oversized] } })
+    expect(screen.getByRole('alert')).toHaveTextContent('1 GB or smaller')
+    fireEvent.change(picker, { target: { files: [files[0]] } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Upload photos and videos' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('permission to share')
+    expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0)
+  })
+
+  it('keeps successful uploads and retries only remaining files after a full-disk error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const first = new File(['first'], 'first.png', { type: 'image/png' })
+    const second = new File(['second'], 'second.png', { type: 'image/png' })
+    const saved: MediaItem[] = []
+    const uploadedNames: string[] = []
+    let failSecond = true
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) => {
+      if (options?.method !== 'POST') return json({ items: saved, total: saved.length })
+      const file = options.body
+      if (!(file instanceof File)) throw new Error('Expected a File request body')
+      uploadedNames.push(file.name)
+      if (file === second && failSecond) return json({ error: 'Upload storage is full.' }, 507)
+      const id = `00000000-0000-4000-8000-00000000000${saved.length + 1}`
+      const item = { id, name: file.name, mime: file.type, bytes: file.size, uploadedAt: confirmedAt, url: `/api/media/${id}` }
+      saved.push(item)
+      return json(item, 201)
+    })
+    render(<GuestMediaSection />)
+    fireEvent.change(screen.getByLabelText('Photos and videos'), { target: { files: [first, second] } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.submit(screen.getByRole('form'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Uploaded 1 of 2. Upload storage is full.')
+    const remaining = screen.getByRole('list', { name: 'Files remaining to upload' })
+    expect(within(remaining).queryByText(/first.png/)).not.toBeInTheDocument()
+    expect(within(remaining).getByText(/second.png/)).toBeInTheDocument()
+    failSecond = false
+    fireEvent.submit(screen.getByRole('form'))
+    expect(await screen.findByText('Uploaded 1 file. Your memories are now public.')).toBeInTheDocument()
+    expect(uploadedNames).toEqual(['first.png', 'second.png', 'second.png'])
+    expect(await screen.findByText('2 shared memories')).toBeInTheDocument()
+  })
+
+  it('prevents duplicate upload requests while a file is pending', async () => {
+    let resolveUpload!: (response: Response) => void
+    const pending = new Promise<Response>((resolve) => { resolveUpload = resolve })
+    const file = new File(['photo'], 'photo.png', { type: 'image/png' })
+    const fetchGuests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) =>
+      options?.method === 'POST' ? pending : json({ items: [], total: 0 }))
+    render(<GuestMediaSection />)
+    fireEvent.change(screen.getByLabelText('Photos and videos'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.submit(screen.getByRole('form'))
+    fireEvent.submit(screen.getByRole('form'))
+    expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Uploading...' })).toBeDisabled()
+    await act(async () => {
+      const id = '00000000-0000-4000-8000-000000000001'
+      resolveUpload(json({ id, name: file.name, mime: file.type, bytes: file.size, uploadedAt: confirmedAt, url: `/api/media/${id}` }, 201))
+    })
+    expect(await screen.findByText('Uploaded 1 file. Your memories are now public.')).toBeInTheDocument()
+  })
+
+  it('confirms public removal, reports failures, and refreshes the gallery after success', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const id = '00000000-0000-4000-8000-000000000001'
+    const item = { id, name: 'photo.png', mime: 'image/png', bytes: 8, uploadedAt: confirmedAt, url: `/api/media/${id}` }
+    let removed = false
+    let attempts = 0
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const fetchGuests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) => {
+      if (options?.method === 'DELETE') {
+        attempts++
+        if (attempts === 1) return json({ error: 'Removal failed.' }, 500)
+        removed = true
+        return json({ deleted: true, id })
+      }
+      return json({ items: removed ? [] : [item], total: removed ? 0 : 1 })
+    })
+    render(<GuestMediaSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove photo.png' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'DELETE')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo.png' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Removal failed.')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo.png' }))
+    expect(await screen.findByText('No photos or videos have been shared yet.')).toBeInTheDocument()
+    expect(attempts).toBe(2)
+  })
+
+  it('notifies the attendee section only after a valid RSVP has been saved', async () => {
+    const onSaved = vi.fn()
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ id: 1, name: 'Test Guest', firstName: 'Test', lastName: 'Guest', attending: true }, 201))
+    render(<RsvpSection onSaved={onSaved} />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'First name*' }), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Last name*' }), { target: { value: 'Guest' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Yes, I will attend' }))
+    fireEvent.submit(screen.getByRole('form'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(screen.getByText(/your name will appear in the public attendee list/i)).toBeInTheDocument()
+  })
+})

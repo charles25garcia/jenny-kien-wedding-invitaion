@@ -5,6 +5,11 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:3001',
+    },
+  },
   resolve: {
     alias: {
       '@core': fileURLToPath(new URL('./src/@core', import.meta.url)),
@@ -12,6 +17,7 @@ export default defineConfig({
     },
   },
   test: {
+    include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
   },

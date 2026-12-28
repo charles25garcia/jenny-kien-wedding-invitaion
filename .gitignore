@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.tsbuildinfo
 .azure/
+backend/data/
+.wrangler/

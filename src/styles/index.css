@@ -1,9 +1,52 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Sloop Script Pro";
+  src: url("../pages/invitation/assets/sloop-script-pro.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lovera";
+  src: url("../pages/invitation/assets/lovera.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Manison Condensed";
+  src: url("../pages/invitation/assets/manison-condensed-light.woff")
+    format("woff");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Parfumerie Script Curly";
+  src: url("../pages/invitation/assets/parfumerie-script-curly.woff")
+    format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Red Hat Display";
+  src: url("../pages/invitation/assets/red-hat-display.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 @theme {
   --color-wine: #6b3f58;
   --color-wine-dark: #4e2c40;
   --color-sage: #9aa487;
+  --color-header: #7ca6b2;
   --color-surface: #fbf7f0;
   --color-paper: #fffdf9;
   --color-ink: #302b29;
@@ -17,12 +60,1718 @@ html {
   font-family: var(--font-sans);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .invitation-navigation:not([hidden]) {
+    animation: invitation-navigation-reveal 180ms ease-out both;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background: rgb(250, 250, 239);
+    text-align: justify;
+  }
+
+  .wedding-title,
+  .couple-names,
+  .wedding-date {
+    animation: wedding-title-reveal 2.5s ease-out;
+  }
+
+  .mono-write {
+    stroke-dasharray: 1;
+    animation: monogram-write 0.6s linear both;
+  }
+
+  .mono-write-p-bowl {
+    animation-delay: 0.6s;
+  }
+
+  .mono-write-j {
+    animation-duration: 0.9s;
+    animation-delay: 1.2s;
+  }
+
+  .mono-finish {
+    animation: monogram-finish 0.4s ease-out 2.1s both;
+  }
+
+  #home-page[data-visible="false"] .wedding-title,
+  #home-page[data-visible="false"] .couple-names,
+  #home-page[data-visible="false"] .wedding-date,
+  #home-page[data-visible="false"] .mono-write,
+  #home-page[data-visible="false"] .mono-finish {
+    animation: none;
+  }
+}
+
+@keyframes invitation-navigation-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes monogram-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes monogram-finish {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wedding-title-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.94;
+  }
+}
+
+.wedding-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 2rem 1rem;
+}
+
+.wedding-title {
+  margin: 0;
+  font-family: "Parfumerie Script Curly", "Sloop Script Pro", cursive;
+  font-size: clamp(2.75rem, 14vw, 10rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #648c9a;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  opacity: 0.94;
+}
+
+.monogram-wrap {
+  --mono-ink: #5d8592;
+  --bg-ivory: #f5f2eb;
+  --bg-mid: #e6eef3;
+  --bg-sky: #cfe1ee;
+
+  width: min(340px, calc(100vw - 2rem));
+  border-radius: 4px;
+}
+
+.monogram-svg {
+  display: block;
+  margin-inline: auto;
+  overflow: visible;
+  color: var(--mono-ink);
+}
+
+.mono-letter {
+  font-family: "Cormorant Garamond", "Didot", Georgia, serif;
+  font-weight: 400;
+  fill: currentColor;
+  user-select: none;
+}
+
+.save-the-date-card {
+  --wedding-ink: #648c99;
+  --bg-ivory: #e9e7e0;
+  --bg-mist: #dce4ea;
+  --bg-sky: #c9dce9;
+
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem clamp(1.25rem, 5vw, 3.8rem) 2.4rem;
+  overflow: hidden;
+  text-align: center;
+}
+
+.couple-names,
+.wedding-date {
+  margin: 0;
+  color: var(--wedding-ink);
+  font-family: "Manison Condensed", "Cormorant Garamond", Georgia, serif;
+  font-weight: 300;
+  opacity: 0.92;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.couple-names {
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  font-weight: 300;
+  word-spacing: 0.08em;
+}
+
+.wedding-date {
+  margin-top: 0.45rem;
+  color: rgb(99, 141, 153);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  list-style-type: none;
+  opacity: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 300;
+}
+
+@media (max-width: 640px) {
+  .wedding-banner {
+    padding-inline: 1rem;
+  }
+}
+
 .eyebrow {
   @apply text-xs font-bold uppercase tracking-[0.18em] text-wine;
 }
 
+.save-the-date-section {
+  padding: clamp(2rem, 4vw, 4rem) clamp(1rem, 5vw, 13.4rem);
+  background: #fafaef;
+}
+
+.save-the-date-invitation {
+  border: 2.5px solid #638d99;
+  padding: clamp(2rem, 7vw, 7rem) clamp(1rem, 4vw, 4rem);
+  text-align: center;
+  color: #000;
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > section:not(#home-page):not(#save-the-date)[data-visible="true"] > * {
+    animation: save-the-date-reveal 1.2s ease-out both;
+  }
+
+  main > section:not(#home-page):not(#save-the-date)[data-visible="false"] > * {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+
+  .save-the-date-section[data-visible="true"]
+    .save-the-date-invitation
+    > :not(.sr-only) {
+    animation: save-the-date-reveal 1.2s ease-out both;
+  }
+
+  .save-the-date-section[data-visible="true"]
+    .save-the-date-invitation
+    > .invitation-names {
+    animation-delay: 1.2s;
+  }
+
+  .save-the-date-section[data-visible="true"]
+    .save-the-date-invitation
+    > .invitation-request,
+  .save-the-date-section[data-visible="true"]
+    .save-the-date-invitation
+    > .invitation-when {
+    animation-delay: 2.4s;
+  }
+
+  @keyframes save-the-date-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .save-the-date-section[data-visible="false"]
+    .save-the-date-invitation
+    > :not(.sr-only) {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.invitation-family,
+.invitation-request,
+.invitation-when {
+  margin: 0;
+  font-size: clamp(1rem, 1.6vw, 1.667rem);
+  line-height: 1.4;
+  letter-spacing: 0.135em;
+}
+
+.invitation-names {
+  width: 81%;
+  max-width: 38.88rem;
+  margin: 2rem auto;
+}
+
+.invitation-names img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.invitation-family,
+.invitation-request,
+.invitation-when {
+  font-family: "Montserrat", var(--font-sans);
+  font-size: clamp(1rem, 2vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+}
+
+.invitation-request {
+  font-style: italic;
+}
+
+.invitation-when {
+  margin-top: 2rem;
+  font-style: normal;
+}
+
 .section-title {
   @apply mt-4 font-display text-4xl leading-tight text-wine sm:text-5xl;
+}
+
+.date-calendar-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #f4f0e7;
+}
+
+.wedding-playlist-section {
+  padding: 4rem 1.5rem;
+  background: #fafaef;
+}
+
+.wedding-playlist-content {
+  max-width: 46rem;
+  margin: auto;
+  text-align: center;
+}
+
+.wedding-playlist-heading {
+  margin: 0 0 3rem;
+  color: #638d99;
+  font-weight: 400;
+}
+
+.wedding-playlist-heading img {
+  display: block;
+  width: 60%;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+}
+
+.wedding-playlist-card {
+  padding: 1.25rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 1.5rem 2rem rgba(0, 0, 0, 0.18);
+}
+
+.wedding-playlist-card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.wedding-playlist-photo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.wedding-playlist-card-header p {
+  margin: 0;
+  color: #000;
+  font-family: Georgia, serif;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.wedding-playlist-more {
+  margin-left: auto;
+  color: #777;
+  font-size: 1.5rem;
+}
+
+.wedding-playlist-player {
+  display: block;
+  border: 0;
+  border-radius: 12px;
+}
+
+.wedding-audio-message {
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.dress-code-section {
+  padding: clamp(1rem, 4vw, 3.5rem) 0 0;
+  background: #fafaef;
+}
+
+.dress-code-content {
+  width: calc(100% - 2 * clamp(1rem, 4vw, 3.5rem));
+  max-width: 80rem;
+  margin: auto;
+  padding: clamp(2rem, 4vw, 4rem) clamp(1rem, 4vw, 4rem);
+  border: 3px solid #b8c7a8;
+  color: #000;
+  text-align: center;
+  font-family: "Montserrat", var(--font-sans);
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+}
+
+.dress-code-heading {
+  margin: 0;
+  color: #638d99;
+  font-weight: 400;
+}
+
+.dress-code-heading img {
+  display: block;
+  width: 40%;
+  max-width: 34.625rem;
+  height: auto;
+  margin: auto;
+}
+
+.dress-code-request {
+  max-width: 65rem;
+  margin: 2rem auto 0;
+}
+
+.dress-code-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 3rem;
+}
+
+.dress-code-content h3 {
+  margin-bottom: 1rem;
+  font-size: clamp(1.125rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.dress-code-sponsors,
+.dress-code-guest-illustrations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* gap: clamp(1.5rem, 5vw, 4rem); */
+  margin-top: 3rem;
+}
+
+.dress-code-sponsor-illustration {
+  display: flex;
+  justify-content: center;
+  height: clamp(18rem, 32vw, 26rem);
+  max-width: 26rem;
+  margin: 1.5rem auto;
+}
+
+.dress-code-sponsor-illustration img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dress-code-sponsor-illustration .dress-code-principal-illustration {
+  width: 80%;
+  object-fit: cover;
+  object-position: right;
+}
+
+.dress-code-sponsor-colors {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.dress-code-sponsor-colors li {
+  width: clamp(2.5rem, 5.5vw, 4.25rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.dress-code-guests,
+.dress-code-palette {
+  margin-top: 3rem;
+}
+
+.dress-code-palette ul {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(0.25rem, 0.5vw, 0.5rem);
+  max-width: 50rem;
+  margin: 2rem auto 0;
+}
+
+.dress-code-palette li {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.dress-code-guest-illustrations {
+  grid-template-columns: 1fr 0.844fr;
+  align-items: end;
+}
+
+.dress-code-formal-illustration {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dress-code-guest-illustrations img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dress-code-formal-illustration img {
+  /* Match visible figure heights and crop the extra formal couple. */
+  width: 137.63%;
+  max-width: none;
+  margin-left: -37.63%;
+  transform: translateY(-1.2%);
+}
+
+@media (max-width: 640px) {
+  .dress-code-sponsors,
+  .dress-code-guest-illustrations {
+    grid-template-columns: 1fr;
+  }
+
+  .dress-code-formal-illustration {
+    width: 84.4%;
+    margin-inline: auto;
+  }
+}
+
+.reminders-section,
+.faqs-section {
+  padding: clamp(3rem, 7vw, 7rem) clamp(1rem, 3.5vw, 3.5rem)
+    clamp(3rem, 12vw, 9.5rem);
+  background-color: #7ca6b2;
+  background-position: center 80%;
+  background-size: 110% auto;
+  color: #000;
+  font-family: Arial, sans-serif;
+}
+
+.reminders-content,
+.faqs-content {
+  max-width: 74rem;
+  margin: auto;
+}
+
+.reminders-heading,
+.faqs-heading {
+  margin: 0;
+  color: #f4f0e7;
+  text-align: center;
+  font-weight: 400;
+}
+
+.reminders-heading span,
+.faqs-heading span {
+  display: block;
+}
+
+.reminders-heading span:first-child {
+  font-family: "Pinyon Script", cursive;
+  font-size: clamp(5rem, 15.5vw, 12.4rem);
+  line-height: 1;
+}
+
+.reminders-heading span:last-child {
+  margin-top: -0.65em;
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-size: clamp(2rem, 8.8vw, 7rem);
+  line-height: 1;
+  letter-spacing: 0.022em;
+}
+
+.reminders-card,
+.reminders-gift-guide {
+  border-radius: clamp(1.5rem, 4.7vw, 3.75rem);
+  background: #fafaef;
+}
+
+.reminders-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 6.2vw, 5rem) clamp(1.5rem, 2.5vw, 2rem);
+  margin-top: 2rem;
+  padding: clamp(2rem, 6.5vw, 5.25rem) clamp(1.5rem, 7.7vw, 6.125rem);
+}
+
+.reminders-card h3,
+.reminders-gift-guide h3 {
+  margin-bottom: clamp(1rem, 1.5vw, 1.25rem);
+  font-size: clamp(1rem, 2.25vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.reminders-card p,
+.reminders-gift-guide p {
+  font-size: clamp(0.95rem, 1.76vw, 1.4rem);
+  line-height: 1.3;
+  letter-spacing: 0.135em;
+  text-align: justify;
+  overflow-wrap: break-word;
+}
+
+.reminders-gift-guide {
+  margin-top: clamp(2rem, 4.45vw, 3.5rem);
+  padding: clamp(2rem, 6vw, 4.75rem) clamp(1.5rem, 14vw, 11.25rem)
+    clamp(2rem, 9.2vw, 7.25rem);
+}
+
+.reminders-gift-guide h3 {
+  margin-bottom: clamp(1rem, 1.8vw, 1.5rem);
+  font-size: clamp(1.15rem, 3vw, 2.35rem);
+}
+
+.reminders-gift-guide p {
+  font-size: clamp(0.95rem, 2.3vw, 1.85rem);
+}
+
+@media (max-width: 640px) {
+  .reminders-section,
+  .faqs-section {
+    background-size: cover;
+  }
+
+  .reminders-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.faqs-section {
+  padding: clamp(1rem, 2vw, 2rem) clamp(0.875rem, 1.8vw, 1.75rem)
+    clamp(1.25rem, 3vw, 3rem);
+  background-position: center;
+  background-size: 105% auto;
+}
+
+.faqs-heading span:first-child {
+  font-family: "Sloop Script Pro", "Pinyon Script", cursive;
+  font-size: clamp(4rem, 14.4vw, 11.5rem);
+  line-height: 1.15;
+}
+
+.faqs-heading span:last-child {
+  margin-top: -0.5em;
+  font-family: "Lovera", "Bodoni Moda", Georgia, serif;
+  font-size: clamp(1.5rem, 7.6vw, 6rem);
+  line-height: 0.8;
+  letter-spacing: 0.022em;
+}
+
+.faqs-card {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-top: 1.25rem;
+  padding: clamp(1.75rem, 4.5vw, 3.5rem);
+  border-radius: clamp(1.5rem, 4.7vw, 3.75rem);
+  background: #fafaef;
+}
+
+.faqs-card h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: clamp(1rem, 2.3vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.15em;
+  text-align: left;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.faqs-heart {
+  flex-shrink: 0;
+  font-size: 1em;
+  letter-spacing: 0;
+}
+
+.faqs-card ul {
+  margin-top: 0.65em;
+  padding-left: 0.8em;
+  list-style-type: disc;
+  font-size: clamp(0.875rem, 1.76vw, 1.4rem);
+  line-height: 1.3;
+  letter-spacing: 0.135em;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .faqs-section {
+    background-size: cover;
+  }
+}
+
+.rsvp-section {
+  padding: 1rem clamp(1rem, 5vw, 3rem) clamp(3rem, 10vw, 5rem);
+  background: #fffffd;
+  color: #000;
+}
+
+.rsvp-content {
+  max-width: 41rem;
+  margin: auto;
+}
+
+.rsvp-heading {
+  margin: 0;
+  color: #638d99;
+  font-weight: 400;
+  text-align: center;
+}
+
+.rsvp-heading span {
+  display: block;
+}
+
+.rsvp-heading span:first-child {
+  font-family: "Sloop Script Pro", "Pinyon Script", cursive;
+  font-size: clamp(4rem, 13vw, 6.5rem);
+  line-height: 1.15;
+}
+
+.rsvp-heading span:last-child {
+  margin-top: -0.4em;
+  font-family: "Lovera", "Bodoni Moda", Georgia, serif;
+  font-size: clamp(2rem, 8.5vw, 4.25rem);
+  line-height: 1;
+}
+
+.rsvp-introduction {
+  max-width: 37rem;
+  margin: clamp(2rem, 5vw, 2.5rem) auto 0;
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: clamp(1rem, 2.8vw, 1.375rem);
+  line-height: 1.05;
+  letter-spacing: 0.135em;
+  text-align: center;
+}
+
+.rsvp-form {
+  margin-top: clamp(2rem, 6vw, 3rem);
+  padding: clamp(1.5rem, 5.4vw, 2.75rem);
+  border: 2px solid #638d99;
+  border-radius: 1.25rem;
+  color: #638d99;
+  font-family: "Lovera", "Bodoni Moda", Georgia, serif;
+  font-size: clamp(1rem, 2.8vw, 1.5rem);
+  text-align: left;
+}
+
+.rsvp-form h3 {
+  margin-bottom: clamp(2rem, 6vw, 3rem);
+  font-size: clamp(1.5rem, 5.4vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.rsvp-name {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.25;
+}
+
+.rsvp-name input {
+  width: 100%;
+  min-width: 0;
+  height: clamp(3rem, 7vw, 3.5rem);
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #97b6bf;
+  border-radius: 0.625rem;
+  color: #000;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+
+.rsvp-name input:focus-visible,
+.rsvp-submit:focus-visible {
+  outline: 2px solid #638d99;
+  outline-offset: 3px;
+}
+
+.rsvp-attendance {
+  min-width: 0;
+  margin-top: clamp(2rem, 6vw, 3rem);
+  border: 0;
+}
+
+.rsvp-attendance legend {
+  margin-bottom: clamp(0.75rem, 2vw, 1rem);
+  line-height: 1.25;
+}
+
+.rsvp-choice {
+  display: flex;
+  align-items: center;
+  min-height: clamp(5rem, 17vw, 8.25rem);
+  padding: 0.875rem;
+  border: 2px solid transparent;
+  border-radius: 0.625rem;
+  background: #ecf1f2;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.rsvp-choice + .rsvp-choice {
+  margin-top: 0.75rem;
+}
+
+.rsvp-choice[data-selected="true"] {
+  border-color: #638d99;
+}
+
+.rsvp-choice:has(input:focus-visible) {
+  outline: 2px solid #638d99;
+  outline-offset: 3px;
+}
+
+.rsvp-submit {
+  width: 100%;
+  min-height: clamp(3rem, 8vw, 4rem);
+  margin-top: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: #638d99;
+  color: #000;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.rsvp-submit:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.rsvp-feedback {
+  margin-top: 1rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.rsvp-error {
+  color: #6b3f58;
+}
+
+.rsvp-privacy {
+  margin-top: 0.75rem;
+  font-size: clamp(0.75rem, 1.8vw, 0.875rem);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.guest-section {
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem);
+  background: #fafaef;
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.guest-content {
+  max-width: 65rem;
+  margin: auto;
+}
+
+.guest-heading {
+  color: #638d99;
+  font-family: "Lovera", var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  text-align: center;
+}
+
+.guest-introduction {
+  margin: 0.75rem 0 1.5rem;
+  text-align: center;
+}
+
+.guest-card {
+  min-width: 0;
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #638d99;
+  border-radius: 1rem;
+  background: var(--color-paper);
+}
+
+.guest-toolbar,
+.guest-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.guest-search {
+  display: grid;
+  flex: 1;
+  min-width: min(100%, 12rem);
+  gap: 0.5rem;
+}
+
+.guest-search input,
+.guest-upload-form input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid #638d99;
+  border-radius: 0.5rem;
+}
+
+.guest-button {
+  padding: 0.65rem 1rem;
+  border: 1px solid #638d99;
+  border-radius: 0.5rem;
+  background: #638d99;
+  color: white;
+  cursor: pointer;
+}
+
+.guest-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.guest-section :is(button, input, a):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.guest-count,
+.guest-pagination {
+  margin-top: 1rem;
+}
+
+.guest-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.guest-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guest-table :is(th, td) {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.guest-table th {
+  background: #e6eef3;
+}
+
+.guest-upload-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.guest-upload-form > label:first-child {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.guest-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.guest-consent input {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+}
+
+.guest-selected-files {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.guest-selected-files li,
+.guest-media-item figcaption {
+  overflow-wrap: anywhere;
+}
+
+.guest-error {
+  margin-top: 0.5rem;
+  color: var(--color-wine);
+}
+
+.guest-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.guest-media-item {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+}
+
+.guest-media-item :is(img, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #e6eef3;
+}
+
+.guest-media-item figcaption {
+  padding: 0.75rem;
+}
+
+.guest-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.guest-media-item a {
+  color: #4c717b;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .guest-media-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prenup-section,
+.prenup-continuation-section,
+.prenup-continued-section {
+  padding: clamp(1rem, 4.6vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 0;
+  background: #fafaef;
+}
+
+.prenup-continuation-section {
+  padding-top: clamp(0.5rem, 1.664vw, 1.5rem);
+  padding-inline: clamp(1rem, 3.67vw, 3.5rem);
+}
+
+.prenup-continuation-section .prenup-gallery {
+  gap: clamp(0.25rem, 0.71vw, 0.75rem);
+  margin-top: 0;
+}
+
+.prenup-continued-section {
+  padding: clamp(0.5rem, 0.9524vw, 1rem) clamp(1rem, 3.2351vw, 3.5rem)
+    clamp(1rem, 3.6627vw, 3.5rem) clamp(1rem, 4.3059vw, 3.5rem);
+}
+
+.prenup-continued-section .prenup-gallery {
+  gap: clamp(0.5rem, 1.405vw, 1.125rem) clamp(0.25rem, 0.752vw, 0.75rem);
+  margin-top: 0;
+}
+
+.prenup-closing-section {
+  padding: clamp(1.5rem, 3.556vw, 3rem) 1rem clamp(2rem, 5.1747vw, 4rem);
+  background: #fafaef;
+  text-align: center;
+}
+
+.prenup-closing-names {
+  margin: 0;
+  color: #373d3b;
+  font-family: "Lovera", "Bodoni Moda", Georgia, serif;
+  font-size: clamp(1.5rem, 7.244vw, 5.5rem);
+  font-weight: 400;
+  font-kerning: none;
+  line-height: 1.2;
+  letter-spacing: 0.087em;
+}
+
+.prenup-closing-details {
+  margin: 0;
+  color: #000;
+  font-family: "Red Hat Display", var(--font-sans);
+  font-size: clamp(0.75rem, 1.708vw, 1.3125rem);
+  font-weight: 400;
+  font-kerning: none;
+  line-height: 1.286;
+  letter-spacing: 0.247em;
+}
+
+.prenup-content {
+  max-width: 80rem;
+  margin: auto;
+}
+
+.prenup-heading-frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1088.68 / 436.244;
+  border: 2px solid #638d99;
+}
+
+.prenup-heading {
+  margin: 0;
+  color: #638d99;
+  font-weight: 400;
+  text-align: center;
+}
+
+.prenup-heading span {
+  display: block;
+}
+
+.prenup-heading span:first-child {
+  font-family: "Sloop Script Pro", "Pinyon Script", cursive;
+  font-size: clamp(3rem, 13.6vw, 10.875rem);
+  line-height: 1.15;
+}
+
+.prenup-heading span:last-child {
+  margin-top: -0.4em;
+  font-family: "Lovera", "Bodoni Moda", Georgia, serif;
+  font-size: clamp(1.5rem, 8.8vw, 7rem);
+  line-height: 1;
+}
+
+.prenup-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.25rem, 0.64vw, 0.75rem);
+  margin-top: clamp(0.25rem, 0.64vw, 0.75rem);
+}
+
+.prenup-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 540.561 / 673.596;
+  object-fit: cover;
+}
+
+.prenup-photo-wide {
+  grid-column: 1 / -1;
+  aspect-ratio: 1092.45 / 736.138;
+}
+
+.prenup-photo-frame {
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .prenup-gallery {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nuptials-section {
+  padding: clamp(0.25rem, 0.75vw, 0.5rem);
+  background: #fafaef;
+}
+
+.nuptials-content {
+  max-width: 80rem;
+  margin: auto;
+  padding: clamp(3rem, 12vw, 10rem) clamp(1rem, 3vw, 3rem)
+    clamp(2rem, 5vw, 5rem);
+  border: 1px solid #638d99;
+  color: #000;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+
+.nuptials-heading {
+  margin: 0;
+  font-weight: 400;
+}
+
+.nuptials-heading span {
+  display: block;
+}
+
+.nuptials-heading span:first-child {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: clamp(1.5rem, 7vw, 5.5rem);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.nuptials-heading span:last-child {
+  margin-top: 0.5rem;
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: clamp(0.875rem, 3vw, 2.5rem);
+  line-height: 1.5;
+  letter-spacing: 0.373em;
+}
+
+.nuptials-pairs,
+.nuptials-triples {
+  display: grid;
+  gap: 1.25rem clamp(1.5rem, 7.7vw, 6rem);
+  max-width: 65rem;
+  margin: 3.5rem auto 0;
+}
+
+.nuptials-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nuptials-pairs > :nth-child(odd) {
+  text-align: right;
+}
+
+.nuptials-pairs > :nth-child(even) {
+  text-align: left;
+}
+
+.nuptials-party {
+  margin-top: 1.5rem;
+}
+
+.nuptials-triples {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0;
+  margin-top: 1.25rem;
+}
+
+.nuptials-group {
+  min-width: 0;
+}
+
+.nuptials-group h3 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(0.875rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.nuptials-group li {
+  font-size: clamp(0.75rem, 1.8vw, 1.375rem);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  text-transform: uppercase;
+}
+
+.nuptials-sponsors-title {
+  margin: 0.75rem 0 0;
+  font-family: "Pinyon Script", cursive;
+  font-size: clamp(2.5rem, 6.7vw, 5.1rem);
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.nuptials-sponsors {
+  margin-top: 1.5rem;
+}
+
+.nuptials-flower-girls {
+  max-width: 30rem;
+  margin: 1.25rem auto 0;
+}
+
+@media (max-width: 640px) {
+  .nuptials-pairs {
+    column-gap: clamp(0.5rem, 7.7vw, 1.5rem);
+  }
+
+  .nuptials-triples {
+    column-gap: 0.25rem;
+  }
+
+  .nuptials-group h3 {
+    font-size: clamp(0.6875rem, 2.1vw, 0.875rem);
+  }
+
+  .nuptials-group li {
+    font-size: clamp(0.625rem, 2.2vw, 0.875rem);
+  }
+}
+
+.wedding-location-section {
+  padding: clamp(3rem, 8vw, 8rem) clamp(1rem, 6vw, 6rem) clamp(4rem, 10vw, 9rem);
+  background-color: #638d99;
+  background-position: center;
+  background-size: cover;
+}
+
+.wedding-location-content {
+  max-width: 70rem;
+  margin: auto;
+}
+
+.wedding-location-heading {
+  margin: 0 0 clamp(2rem, 4vw, 3.5rem);
+  color: #f4f0e7;
+  text-align: center;
+  font-weight: 400;
+}
+
+.wedding-location-heading span {
+  display: block;
+}
+
+.wedding-location-heading span:first-child {
+  font-family: "Monsieur La Doulaise", cursive;
+  font-size: clamp(5rem, 14vw, 13rem);
+  line-height: 0.7;
+}
+
+.wedding-location-heading span:last-child {
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-size: clamp(2.75rem, 8.8vw, 7rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.022em;
+}
+
+.wedding-location-venues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.wedding-location-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 3.5rem;
+  background: #fafaef;
+  color: #000;
+  font-family: "Montserrat", var(--font-sans);
+}
+
+.wedding-location-card > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  object-fit: cover;
+  border-radius: 2.5rem;
+}
+
+.wedding-location-details {
+  padding: 1rem clamp(0.5rem, 2vw, 2rem) 2rem;
+}
+
+.wedding-location-details h3 {
+  font-family: "Anton", var(--font-sans);
+  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.027em;
+  text-transform: uppercase;
+}
+
+.wedding-location-name {
+  margin-top: 0.75rem;
+  font-size: clamp(0.95rem, 1.9vw, 1.55rem);
+  line-height: 1.4;
+  letter-spacing: 0.114em;
+  text-transform: uppercase;
+}
+
+.wedding-location-details address {
+  margin-top: 1rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: 0.114em;
+  overflow-wrap: anywhere;
+}
+
+.wedding-location-map {
+  display: block;
+  margin: auto clamp(0.5rem, 2vw, 2rem) 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 999px;
+  background: #fff;
+  text-align: center;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-decoration: underline;
+}
+
+.wedding-location-map:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .wedding-location-venues {
+    grid-template-columns: 1fr;
+  }
+}
+
+.love-story-section {
+  padding: clamp(1rem, 4vw, 3.5rem);
+  background: #fafaef;
+}
+
+.celebration-section {
+  margin-top: 2rem;
+  padding: 0 clamp(0.75rem, 1.2vw, 1rem) clamp(3rem, 8vw, 8rem);
+  background: #fafaef;
+  text-align: center;
+}
+
+.celebration-content {
+  max-width: 80rem;
+  margin: auto;
+}
+
+.celebration-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.celebration-heading {
+  margin: clamp(2rem, 8vw, 6rem) 0 2rem;
+  color: #638d99;
+  font-weight: 400;
+}
+
+.celebration-heading img {
+  display: block;
+  width: 55%;
+  max-width: 65.1875rem;
+  height: auto;
+  margin: auto;
+}
+
+.celebration-timer {
+  max-width: 47.5rem;
+  margin: 2rem auto 0;
+  padding: 1rem clamp(0.75rem, 2vw, 2rem);
+  border: 1px solid #000;
+  color: #000;
+  font-weight: bold;
+}
+
+.celebration-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2vw, 2rem);
+  margin: 0;
+  font-family: "Montserrat", var(--font-sans);
+}
+
+.celebration-countdown-unit {
+  display: flex;
+  flex-direction: column;
+}
+
+.celebration-countdown-unit dt {
+  font-size: clamp(0.625rem, 1.8vw, 2rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.celebration-countdown-unit dd {
+  order: -1;
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.75rem, 5.5vw, 4rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.love-story-content {
+  max-width: 80rem;
+  margin: auto;
+  border: 2px solid #638d99;
+  padding: clamp(2rem, 8vw, 7rem) clamp(1.25rem, 9vw, 8rem);
+  text-align: center;
+  color: #000;
+}
+
+.love-story-heading {
+  margin: 0 0 clamp(2.5rem, 5vw, 4rem);
+  color: #638d99;
+  font-weight: 400;
+}
+
+.love-story-heading img {
+  display: block;
+  width: 70%;
+  max-width: 67.8125rem;
+  height: auto;
+  margin: auto;
+}
+
+.love-story-text {
+  max-width: 58rem;
+  margin: auto;
+  font-family: "Montserrat", var(--font-sans);
+  font-size: clamp(1rem, 1.95vw, 1.55rem);
+  line-height: 1.4;
+  letter-spacing: 0.135em;
+}
+
+.love-story-text p + p {
+  margin-top: 1.4em;
+}
+
+.love-story-signature {
+  margin: 3rem 0 0;
+}
+
+.love-story-signature img {
+  display: block;
+  width: 50%;
+  max-width: 34.4375rem;
+  height: auto;
+  margin: auto;
+}
+
+.date-calendar-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.date-calendar-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 3rem;
+  align-items: start;
+  max-width: 88rem;
+  min-height: 60rem;
+  margin: auto;
+  padding: 7rem clamp(1rem, 8vw, 8rem) 4rem;
+}
+
+.date-calendar-card {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 2rem clamp(1rem, 3vw, 3rem) 3rem;
+  border-radius: 2rem;
+  background: #fafaef;
+  text-align: center;
+  font-family: "Montserrat", var(--font-sans);
+  color: #000;
+}
+
+.date-calendar-title {
+  margin: 0;
+  color: #638d99;
+  font-weight: 400;
+}
+
+.date-calendar-title span {
+  display: block;
+}
+
+.date-calendar-title span:first-child {
+  font-family: "Monsieur La Doulaise", cursive;
+  font-size: clamp(4rem, 8vw, 7rem);
+  line-height: 1;
+}
+
+.date-calendar-title span:last-child {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  line-height: 1;
+}
+
+.date-calendar-month {
+  margin: 1.5rem 0 2rem;
+  font-size: clamp(0.75rem, 1.3vw, 1.2rem);
+  letter-spacing: 0.15em;
+}
+
+.date-calendar-week {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: clamp(0.7rem, 1.5vw, 1.5rem);
+}
+
+.date-calendar-week th {
+  padding-bottom: 1rem;
+  font-size: 0.75em;
+}
+
+.date-calendar-week td {
+  height: 3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #save-the-date-calendar[data-visible="true"] .date-calendar-week td {
+    animation: save-the-date-reveal 0.5s ease-out both;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(4) {
+    animation-delay: 0.6s;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(5) {
+    animation-delay: 0.8s;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(6) {
+    animation-delay: 1s;
+  }
+
+  #save-the-date-calendar[data-visible="true"]
+    .date-calendar-week
+    td:nth-child(7) {
+    animation-delay: 1.2s;
+  }
+}
+
+.date-calendar-selected {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+}
+
+.date-calendar-selected svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #262626;
+  stroke-width: 1;
+}
+
+.date-calendar-selected time {
+  transform: translate(0.15625em, 0.15625em);
+}
+
+.true-love-card {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #fafaef;
+  text-align: center;
+}
+
+.true-love-card img {
+  width: 100%;
+  aspect-ratio: 1.2;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+.true-love-card figcaption {
+  color: #638d99;
+  font-family: "Monsieur La Doulaise", cursive;
+  font-size: 3rem;
+}
+
+.true-love-calendar-link {
+  display: inline-block;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: #638d99;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.true-love-calendar-link:hover {
+  background: #4c717b;
+}
+
+.true-love-calendar-link:focus-visible {
+  outline: 2px solid #302b29;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .date-calendar-layout {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 3rem 1.5rem;
+  }
+
+  .date-calendar-card,
+  .true-love-card {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .true-love-card {
+    width: 70%;
+    margin: 0 auto;
+  }
 }
 
 .schedule-item {
