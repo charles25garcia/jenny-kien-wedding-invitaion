@@ -1,4 +1,5 @@
 import { authorizeAdmin, seating } from './seating.mjs';
+import { createMediaArchive } from './media-archive.mjs';
 
 const MAX_FILE_BYTES = 1024 ** 3;
 const MAX_STORAGE_BYTES = 20 * 1024 ** 3;
@@ -303,6 +304,17 @@ export default {
       if (request.method === 'GET' && pathname === '/api/attendees') {
         await authorizeAdmin(request, env.SEATING_ADMIN_PASSWORD, rateLimitAdmin);
         return await listAttendees(url, env);
+      }
+      if (request.method === 'GET' && pathname === '/api/media/archive') {
+        const media = await env.DB.prepare('SELECT id, name, created_at AS uploadedAt FROM media ORDER BY created_at DESC, id DESC').all();
+        return new Response(createMediaArchive(media.results, async (item) => (await env.MEDIA.get(item.id))?.body ?? null), {
+          headers: {
+            'Content-Type': 'application/zip',
+            'Content-Disposition': 'attachment; filename="guest-media.zip"',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
       }
       if (request.method === 'GET' && pathname === '/api/media') return await listMedia(url, env);
       if ((request.method === 'GET' || request.method === 'HEAD') && pathname.startsWith('/api/media/')) {

@@ -1018,6 +1018,13 @@ body {
   gap: 1rem;
 }
 
+.guest-media-gallery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 .guest-search {
   display: grid;
   flex: 1;

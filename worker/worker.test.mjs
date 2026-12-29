@@ -24,6 +24,9 @@ before(async () => {
   options.workers[0].config.manifest.modules['worker/seating.mjs'] = {
     type: 'esm', contents: await readFile(new URL('./seating.mjs', import.meta.url), 'utf8'),
   };
+  options.workers[0].config.manifest.modules['worker/media-archive.mjs'] = {
+    type: 'esm', contents: await readFile(new URL('./media-archive.mjs', import.meta.url), 'utf8'),
+  };
   worker = new Miniflare(options);
   const db = await worker.getD1Database('DB');
   for (const migration of ['0001_initial.sql', '0002_seating.sql']) {
@@ -130,6 +133,18 @@ test('multipart uploads validate, persist and serve ranges', async () => {
   assert.equal(completed.status, 201);
   const item = await completed.json();
   assert.equal(item.bytes, data.length);
+  const archive = await request('/api/media/archive');
+  assert.equal(archive.status, 200);
+  assert.equal(archive.headers.get('content-type'), 'application/zip');
+  assert.match(archive.headers.get('content-disposition'), /guest-media\.zip/);
+  const archiveBytes = new Uint8Array(await archive.arrayBuffer());
+  assert.equal(new DataView(archiveBytes.buffer).getUint32(0, true), 0x04034b50);
+  const archiveNameLength = new DataView(archiveBytes.buffer).getUint16(26, true);
+  const archiveExtraLength = new DataView(archiveBytes.buffer).getUint16(28, true);
+  assert.equal(new TextDecoder().decode(archiveBytes.slice(30, 30 + archiveNameLength)), `0001-${item.name}`);
+  const archiveDataStart = 30 + archiveNameLength + archiveExtraLength;
+  assert.deepEqual(archiveBytes.slice(archiveDataStart, archiveDataStart + data.length), data);
+  assert.equal(new DataView(archiveBytes.buffer).getUint32(archiveBytes.length - 22, true), 0x06054b50);
   const gallery = await (await request('/api/media')).json();
   assert.equal(gallery.total, 1);
   assert.equal(gallery.items[0].id, id);

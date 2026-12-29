@@ -4,11 +4,12 @@ import { createReadStream, createWriteStream, mkdirSync, readFileSync } from 'no
 import { rename, rm, stat, statfs } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { Transform } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { authorizeAdmin, seating } from '../worker/seating.mjs';
+import { createMediaArchive } from '../worker/media-archive.mjs';
 
 const BODY_LIMIT = 8 * 1024;
 const MAX_FILE_BYTES = 1024 ** 3;
@@ -245,6 +246,7 @@ export function createRsvpServer(databasePath, {
     const attendeeList = db.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?");
     const mediaTotal = db.prepare('SELECT count(*) AS total FROM media');
     const mediaList = db.prepare('SELECT id, name, mime, bytes, created_at AS uploadedAt FROM media ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?');
+    const mediaArchiveList = db.prepare('SELECT id, name, created_at AS uploadedAt, storage_name FROM media ORDER BY created_at DESC, id DESC');
     const mediaById = db.prepare('SELECT * FROM media WHERE id = ?');
     const insertMedia = db.prepare('INSERT INTO media (id, name, storage_name, mime, bytes) VALUES (?, ?, ?, ?, ?)');
     const deleteMedia = db.prepare('DELETE FROM media WHERE id = ?');
@@ -323,6 +325,18 @@ export function createRsvpServer(databasePath, {
             items: mediaList.all(limit, offset).map((item) => ({ ...item, url: `/api/media/${item.id}` })),
             total: mediaTotal.get().total,
           });
+          return;
+        }
+        if (req.method === 'GET' && path === '/api/media/archive') {
+          const entries = mediaArchiveList.all();
+          res.writeHead(200, {
+            'Content-Type': 'application/zip',
+            'Content-Disposition': 'attachment; filename="guest-media.zip"',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          });
+          await pipeline(Readable.from(createMediaArchive(entries, (item) =>
+            Readable.toWeb(createReadStream(join(uploadDirectory, item.storage_name))))), res);
           return;
         }
         if ((req.method === 'GET' || req.method === 'HEAD') && path.startsWith('/api/media/')) {

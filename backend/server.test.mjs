@@ -108,6 +108,17 @@ test('confirmed attendees and streamed media remain persistent and validate requ
     const gallery = await (await fetch(`${base}/api/media`)).json();
     assert.equal(gallery.total, 1);
     assert.deepEqual(gallery.items, [uploaded]);
+    const archive = await fetch(`${base}/api/media/archive`);
+    assert.equal(archive.status, 200);
+    assert.equal(archive.headers.get('content-type'), 'application/zip');
+    assert.match(archive.headers.get('content-disposition'), /guest-media\.zip/);
+    const archiveBytes = new Uint8Array(await archive.arrayBuffer());
+    assert.equal(new DataView(archiveBytes.buffer).getUint32(0, true), 0x04034b50);
+    const filenameLength = new DataView(archiveBytes.buffer).getUint16(26, true);
+    const extraLength = new DataView(archiveBytes.buffer).getUint16(28, true);
+    assert.equal(new TextDecoder().decode(archiveBytes.slice(30, 30 + filenameLength)), '0001-photo.png');
+    const dataStart = 30 + filenameLength + extraLength;
+    assert.deepEqual(Buffer.from(archiveBytes.slice(dataStart, dataStart + png.length)), png);
     const download = await fetch(`${base}${uploaded.url}`);
     assert.equal(download.headers.get('x-content-type-options'), 'nosniff');
     assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);

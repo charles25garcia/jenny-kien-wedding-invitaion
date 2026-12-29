@@ -42,7 +42,7 @@ function MediaPreview({ item, onRemoved }: { item: MediaItem, onRemoved: () => v
         <div className="guest-media-actions">
           <a href={item.url} download={item.name}>Download original</a>
           <br />
-          <button className="guest-button" type="button" disabled={removing} onClick={() => void remove()}>
+          <button className="guest-button" type="button" aria-label={`Remove ${item.name}`} disabled={removing} onClick={() => void remove()}>
             {removing ? 'Removing...' : `Remove`}
           </button>
         </div>
@@ -174,7 +174,12 @@ export function GuestMediaSection() {
         <div className="guest-card" aria-busy={loading}>
           <div className="guest-toolbar">
             <h3>Guest Gallery</h3>
-            <button className="guest-button" type="button" disabled={loading} onClick={() => { setPage(0); setReload((value) => value + 1) }}>Refresh gallery</button>
+            <div className="guest-media-gallery-actions">
+              {loading || !data?.total
+                ? <button className="guest-button" type="button" disabled>Download all</button>
+                : <a className="guest-button" href="/api/media/archive" download="guest-media.zip">Download all</a>}
+              <button className="guest-button" type="button" disabled={loading} onClick={() => { setPage(0); setReload((value) => value + 1) }}>Refresh gallery</button>
+            </div>
           </div>
           {loading && <p role="status">Loading gallery...</p>}
           {galleryError && <p className="guest-error" role="alert">{galleryError}</p>}

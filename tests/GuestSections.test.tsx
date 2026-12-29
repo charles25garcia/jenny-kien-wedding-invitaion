@@ -206,6 +206,7 @@ describe('guest sections', () => {
       return json({ items: removed ? [] : [item], total: removed ? 0 : 1 })
     })
     render(<GuestMediaSection />)
+    expect(await screen.findByRole('link', { name: 'Download all' })).toHaveAttribute('href', '/api/media/archive')
     fireEvent.click(await screen.findByRole('button', { name: 'Remove photo.png' }))
     expect(confirm).toHaveBeenCalled()
     expect(fetchGuests.mock.calls.filter(([, options]) => options?.method === 'DELETE')).toHaveLength(0)
@@ -213,6 +214,7 @@ describe('guest sections', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Removal failed.')
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo.png' }))
     expect(await screen.findByText('No photos or videos have been shared yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download all' })).toBeDisabled()
     expect(attempts).toBe(2)
   })
 
