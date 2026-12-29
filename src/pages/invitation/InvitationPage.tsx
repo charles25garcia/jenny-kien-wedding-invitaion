@@ -96,7 +96,7 @@ export function InvitationPage() {
           className="absolute left-1/2 top-16 h-auto w-[calc(100%-2rem)] max-w-[630px] -translate-x-1/2"
         /> */}
         <div className="wedding-banner absolute left-1/2 top-2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 text-center">
-          <h1 className="wedding-title" aria-label="The Wedding of">
+          <h1 className="wedding-title mr-16" aria-label="The Wedding of">
             The Wedding of
           </h1>
           <div className="monogram-wrap">

@@ -107,15 +107,18 @@ async function createRsvp(request, env) {
 
 async function listAttendees(url, env) {
   const [limit, offset] = page(url, 20);
+  const attendance = url.searchParams.get('attendance') ?? 'confirmed';
+  if (!['confirmed', 'declined'].includes(attendance)) throw problem(400, 'Invalid attendance filter.');
+  const attending = attendance === 'confirmed' ? 1 : 0;
   const search = url.searchParams.get('search') ?? '';
   if (search.length > 120 || CONTROLS.test(search)) {
     throw problem(400, 'Search must contain at most 120 characters without control characters.');
   }
   const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
   const [all, matched, attendees] = await env.DB.batch([
-    env.DB.prepare('SELECT count(*) AS total FROM rsvps WHERE attending = 1'),
-    env.DB.prepare("SELECT count(*) AS total FROM rsvps WHERE attending = 1 AND name LIKE ? ESCAPE '\\'").bind(pattern),
-    env.DB.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = 1 AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?").bind(pattern, limit, offset),
+    env.DB.prepare('SELECT count(*) AS total FROM rsvps WHERE attending = ?').bind(attending),
+    env.DB.prepare("SELECT count(*) AS total FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\'").bind(attending, pattern),
+    env.DB.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?").bind(attending, pattern, limit, offset),
   ]);
   return json({ attendees: attendees.results, total: all.results[0].total, matchedCount: matched.results[0].total });
 }

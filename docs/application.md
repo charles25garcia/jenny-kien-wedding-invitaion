@@ -45,7 +45,7 @@ Set `SEATING_ADMIN_PASSWORD` using `npx wrangler secret put SEATING_ADMIN_PASSWO
 
 For local Vite development, set `SEATING_ALLOWED_ORIGIN` to `http://127.0.0.1:5173` before starting the backend. It must match the browser's frontend origin exactly. Cloudflare accepts only its own origin for seating changes.
 
-`/attendees` requires the same shared password as seating setup. It shows confirmed attendees, a total count, name search, refresh, and 20-row pagination. Declined responses are excluded. The API requires the password for every request, and the page holds it in memory only until sign-out or reload.
+`/attendees` requires the same shared password as seating setup. It shows separate lists of confirmed and declined responses, each with a total count, name search, refresh, and 20-row pagination. The API requires the password for every request, and the page holds it in memory only until sign-out or reload.
 
 Guest Photos and Videos follows RSVP. Visitors can select up to five files per submission, with a 1 GiB (1,073,741,824-byte) limit per file. JPEG, PNG, WebP, GIF, MP4, and WebM are supported. Successful files stay saved if a later file fails; retry uploads only the remaining files. The public gallery shows six items per page, with image/video previews, downloads, counts, refresh, and pagination. Anyone can permanently remove a gallery item after a confirmation prompt.
 
@@ -63,7 +63,7 @@ Kindly RSVP follows Wedding FAQs and replaces the placeholder contact section. T
 
 Run `npm run dev:backend` in a second terminal alongside `npm run dev`. Vite proxies `/api` to `127.0.0.1:3001`. The backend requires Node 22.13 or newer and has no external dependencies. On Node 22, `node:sqlite` reports an experimental warning. Start without watch mode using `npm run start:backend`. The default database is `backend/data/rsvp.sqlite` and is excluded from Git. `HOST`, `PORT`, and `SQLITE_PATH` configure the server; changing its port also requires updating the Vite proxy.
 
-The backend exposes `POST /api/rsvp`, `GET /api/health`, `GET /api/attendees`, `GET /api/media`, `POST /api/media`, and `GET`/`HEAD`/`DELETE /api/media/:id`. Attendee requests require the shared password as a bearer token. Each successful RSVP stores first and last names separately, along with their combined display name, attendance choice, and timestamp. Names are trimmed and the combined name is limited to 120 characters. Existing RSVP names remain unchanged; their separate name fields are left empty because their original parts are unknown. Attendee queries accept `search`, `limit`, and `offset`; media queries accept `limit` and `offset`. Pagination limits range from 1 to 50. Search treats `%` and `_` literally.
+The backend exposes `POST /api/rsvp`, `GET /api/health`, `GET /api/attendees`, `GET /api/media`, `POST /api/media`, and `GET`/`HEAD`/`DELETE /api/media/:id`. Attendee requests require the shared password as a bearer token. Each successful RSVP stores first and last names separately, along with their combined display name, attendance choice, and timestamp. Names are trimmed and the combined name is limited to 120 characters. Existing RSVP names remain unchanged; their separate name fields are left empty because their original parts are unknown. Attendee queries accept `attendance` (`confirmed` by default, or `declined`), `search`, `limit`, and `offset`; media queries accept `limit` and `offset`. Pagination limits range from 1 to 50. Search treats `%` and `_` literally.
 
 RSVP names must be unique regardless of attendance. First and last names are compared separately, ignoring case, repeated whitespace, and Unicode canonical differences. For older records without separate fields, the combined name is compared. Existing duplicates are retained; new duplicates receive HTTP 409. The duplicate check and insertion share a SQLite write transaction to prevent concurrent submissions from creating duplicates.
 
@@ -154,7 +154,7 @@ The Wedding Playlist uses the supplied heading artwork scaled proportionally and
 
 When the embedded Spotify player reports playback starting, background audio stops for the rest of the visit, including pending autoplay retries and playlist advancement. Playback messages are accepted only from the Spotify iframe at `https://open.spotify.com`. Pausing Spotify does not restart the background audio. Music played in a separate Spotify app or browser tab cannot be detected by this page.
 
-The `/` route is a public invitation page. The header links to invitation sections and the separate attendee page. Home and the brand link target the focusable `home-page` section. RSVP responses are saved by the backend, and confirmed names appear in the password-protected attendee table. Guest photos and videos appear in the public gallery after successful uploads.
+The `/` route is a public invitation page. The header links to invitation sections and the separate attendee page. Home and the brand link target the focusable `home-page` section. RSVP responses are saved by the backend, and confirmed and declined names appear in password-protected tables. Guest photos and videos appear in the public gallery after successful uploads.
 
 The layout supports keyboard navigation, visible focus, and semantic headings and landmarks. Section links scroll smoothly unless reduced motion is requested.
 

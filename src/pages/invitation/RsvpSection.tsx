@@ -146,7 +146,7 @@ export function RsvpSection() {
                 : 'Thank you. We’ve saved that you are unable to attend.'}
             </p>
           )}
-          <p className="rsvp-privacy">Your name and attendance response will be saved. Confirmed names are visible to the couple. Never submit passwords.</p>
+          <p className="rsvp-privacy">Your name and attendance response will be saved and visible to the couple. Never submit passwords.</p>
         </form>
       </div>
     </section>

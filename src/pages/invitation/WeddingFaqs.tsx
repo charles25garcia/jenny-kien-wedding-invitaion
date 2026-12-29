@@ -8,10 +8,10 @@ const questions = [
     ],
   },
   {
-    question: 'I said “no” to the RSVP buit I had a change of plans - I can attend now! What shoul I do?',
+    question: 'I said “no” to the RSVP but I had a change of plans - I can attend now! What should I do?',
     answers: [
       'Please check with us first. Unfortunately, we have a strict guest list.',
-      'Kindly Inform us if your schedule clear up, so we can try to accommodate you.',
+      'Kindly inform us if your schedule clear up, so we can try to accommodate you.',
       'If a seat became available, we will let you know as soon as possible.',
       'Please do not attend unannounced, as we may not have any available seats for you.',
     ],
@@ -19,14 +19,14 @@ const questions = [
   {
     question: 'What if I RSVP’d but cannot attend?',
     answers: [
-      'We would love to have you at our wedding, but we understand that there are circumstances beyound our control. However, please let us know as soon as possible so we can reallocate your seat/s.',
+      'We would love to have you at our wedding, but we understand that there are circumstances beyond our control. However, please let us know as soon as possible so we can reallocate your seat/s.',
     ],
   },
   {
     question: 'Can I seat anywhere at the reception?',
     answers: [
-      'Please don’t. It took us a lot of effort and discussion to finish the seating arrangement, whice is planned for evereone’s convenience and preferencem but there is no need to worry! You’ll surely be seated with your friends or people that you have some interest with.',
-      'Our coordinators will gladly assist you in finding your designated seat after registration. feel free to ask them for assisstance and they will gladly assist help you.',
+      'Please don’t. It took us a lot of effort and discussion to finish the seating arrangement, which is planned for everyone’s convenience and preference, but there is no need to worry! You’ll surely be seated with your friends or people that you have some interest with.',
+      'Our coordinators will gladly assist you in finding your designated seat after registration. Feel free to ask them for assistance and they will gladly assist you.',
     ],
   },
   {

@@ -216,7 +216,7 @@ describe('guest sections', () => {
     expect(attempts).toBe(2)
   })
 
-  it('discloses that confirmed names are visible to the couple', async () => {
+  it('discloses that RSVP responses are visible to the couple', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ id: 1, name: 'Test Guest', firstName: 'Test', lastName: 'Guest', attending: true }, 201))
     render(<RsvpSection />)
     fireEvent.change(screen.getByRole('textbox', { name: 'First name*' }), { target: { value: 'Test' } })
@@ -224,14 +224,17 @@ describe('guest sections', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Yes, I will attend' }))
     fireEvent.submit(screen.getByRole('form'))
     expect(await screen.findByRole('status')).toHaveTextContent('Your attendance has been confirmed')
-    expect(screen.getByText(/confirmed names are visible to the couple/i)).toBeInTheDocument()
+    expect(screen.getByText(/attendance response will be saved and visible to the couple/i)).toBeInTheDocument()
   })
 
   it('requires the shared password before loading attendees and clears them on sign out', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetchGuests = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(json({ error: 'Invalid seating admin credentials.' }, 401))
-      .mockImplementation(async () => json({ attendees: [{ id: 1, name: 'Guest', confirmedAt }], total: 1, matchedCount: 1 }))
+      .mockImplementation(async (input) => {
+        const declined = new URL(String(input), 'http://localhost').searchParams.get('attendance') === 'declined'
+        return json({ attendees: [{ id: 1, name: declined ? 'Declined Guest' : 'Guest', confirmedAt }], total: 1, matchedCount: 1 })
+      })
     render(<AttendeesPage />)
     expect(fetchGuests).not.toHaveBeenCalled()
     fireEvent.change(screen.getByLabelText('Shared password'), { target: { value: 'wrong-password' } })
@@ -241,10 +244,30 @@ describe('guest sections', () => {
     fireEvent.change(screen.getByLabelText('Shared password'), { target: { value: 'test-password' } })
     fireEvent.submit(screen.getByRole('form', { name: 'Attendees login' }))
     expect(await screen.findByRole('cell', { name: 'Guest' })).toBeInTheDocument()
-    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('/api/attendees?'),
+    expect(await screen.findByRole('cell', { name: 'Declined Guest' })).toBeInTheDocument()
+    expect(fetchGuests).toHaveBeenCalledWith(expect.stringContaining('attendance=declined'),
       expect.objectContaining({ headers: { Authorization: 'Bearer test-password' } }))
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Shared password')).toHaveValue('')
+  })
+
+  it('searches and paginates declined responses separately', async () => {
+    const fetchGuests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const query = new URL(String(input), 'http://localhost').searchParams
+      return json({ attendees: [{ id: 2, name: query.get('search') ? 'Ada Declined' : 'Declined Guest', confirmedAt }],
+        total: 21, matchedCount: query.get('search') ? 1 : 21 })
+    })
+    render(<AttendeesSection credential="test-password" attendance="declined" />)
+    expect(await screen.findByText('Declined responses: 21')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Declined responses' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next declined responses' }))
+    await waitFor(() => expect(fetchGuests).toHaveBeenCalledWith(
+      expect.stringContaining('offset=20&attendance=declined'), expect.anything()))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search declined responses' }), { target: { value: 'Ada' } })
+    expect(await screen.findByRole('cell', { name: 'Ada Declined' })).toBeInTheDocument()
+    expect(screen.getByText('Declined responses: 21 | Matching names: 1')).toBeInTheDocument()
+    expect(fetchGuests).toHaveBeenLastCalledWith(expect.stringContaining('search=Ada&limit=20&offset=0&attendance=declined'),
+      expect.objectContaining({ headers: { Authorization: 'Bearer test-password' } }))
   })
 })

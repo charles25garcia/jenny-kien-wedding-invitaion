@@ -368,7 +368,7 @@ describe('wedding invitation', () => {
     const articles = within(section).getAllByRole('article')
     expect(articles.map((article) => within(article).getByRole('heading', { level: 3 }).textContent?.replace('♥', ''))).toEqual([
       'May I invite a “plus one” to the event?',
-      'I said “no” to the RSVP buit I had a change of plans - I can attend now! What shoul I do?',
+      'I said “no” to the RSVP but I had a change of plans - I can attend now! What should I do?',
       'What if I RSVP’d but cannot attend?',
       'Can I seat anywhere at the reception?',
       'When is the appropriate time to leave?',
@@ -377,7 +377,7 @@ describe('wedding invitation', () => {
     expect(articles[0]).toHaveTextContent('this event is strictly by invitation only')
     expect(within(articles[1]).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Please check with us first. Unfortunately, we have a strict guest list.',
-      'Kindly Inform us if your schedule clear up, so we can try to accommodate you.',
+      'Kindly inform us if your schedule clear up, so we can try to accommodate you.',
       'If a seat became available, we will let you know as soon as possible.',
       'Please do not attend unannounced, as we may not have any available seats for you.',
     ])

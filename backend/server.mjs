@@ -240,9 +240,9 @@ export function createRsvpServer(databasePath, {
     const insert = db.prepare('INSERT INTO rsvps (name, first_name, last_name, attending) VALUES (?, ?, ?, ?)');
     const rsvpNames = db.prepare('SELECT name, first_name, last_name FROM rsvps');
     const health = db.prepare('SELECT 1');
-    const attendeeTotal = db.prepare('SELECT count(*) AS total FROM rsvps WHERE attending = 1');
-    const attendeeMatches = db.prepare("SELECT count(*) AS total FROM rsvps WHERE attending = 1 AND name LIKE ? ESCAPE '\\'");
-    const attendeeList = db.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = 1 AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?");
+    const attendeeTotal = db.prepare('SELECT count(*) AS total FROM rsvps WHERE attending = ?');
+    const attendeeMatches = db.prepare("SELECT count(*) AS total FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\'");
+    const attendeeList = db.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?");
     const mediaTotal = db.prepare('SELECT count(*) AS total FROM media');
     const mediaList = db.prepare('SELECT id, name, mime, bytes, created_at AS uploadedAt FROM media ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?');
     const mediaById = db.prepare('SELECT * FROM media WHERE id = ?');
@@ -302,15 +302,18 @@ export function createRsvpServer(databasePath, {
         if (req.method === 'GET' && path === '/api/attendees') {
           await authorizeAdmin({ headers: new Headers(req.headers) }, seatingAdminPassword, rateLimitAdmin);
           const { limit, offset } = readPage(url, 20);
+          const attendance = url.searchParams.get('attendance') ?? 'confirmed';
+          if (!['confirmed', 'declined'].includes(attendance)) throw requestError(400, 'Invalid attendance filter.');
+          const attending = attendance === 'confirmed' ? 1 : 0;
           const search = url.searchParams.get('search') ?? '';
           if (search.length > 120 || /[\u0000-\u001f\u007f-\u009f]/.test(search)) {
             throw requestError(400, 'Search must contain at most 120 characters without control characters.');
           }
           const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
           respond(res, 200, {
-            attendees: attendeeList.all(pattern, limit, offset),
-            total: attendeeTotal.get().total,
-            matchedCount: attendeeMatches.get(pattern).total,
+            attendees: attendeeList.all(attending, pattern, limit, offset),
+            total: attendeeTotal.get(attending).total,
+            matchedCount: attendeeMatches.get(attending, pattern).total,
           });
           return;
         }

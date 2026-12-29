@@ -40,11 +40,15 @@ export function AttendeesPage() {
       </form> : <button type="button" onClick={() => { setCredential(null); setError(null) }}>Sign out</button>}
       {error && <p role="alert">{error}</p>}
     </div>
-    {credential && <AttendeesSection credential={credential} />}
+    {credential && <>
+      <AttendeesSection credential={credential} />
+      <AttendeesSection credential={credential} attendance="declined" />
+    </>}
   </main>
 }
 
-export function AttendeesSection({ credential }: { credential: string }) {
+export function AttendeesSection({ credential, attendance = 'confirmed' }: { credential: string, attendance?: 'confirmed' | 'declined' }) {
+  const declined = attendance === 'declined'
   const searchId = useId()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -60,6 +64,7 @@ export function AttendeesSection({ credential }: { credential: string }) {
     const timer = window.setTimeout(async () => {
       try {
         const query = new URLSearchParams({ search: search.trim(), limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) })
+        if (declined) query.set('attendance', 'declined')
         const payload = await requestGuestJson(`/api/attendees?${query}`, {
           signal: controller.signal, headers: { Authorization: `Bearer ${credential}` },
         })
@@ -78,34 +83,34 @@ export function AttendeesSection({ credential }: { credential: string }) {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [search, page, reload, credential])
+  }, [search, page, reload, credential, declined])
 
   return (
-    <section id="attendees" aria-label="Attendees" className="guest-section">
+    <section id={declined ? 'declined-attendees' : 'attendees'} aria-label={declined ? 'Unable to attend' : 'Attendees'} className="guest-section">
       <div className="guest-content">
-        <h2 className="guest-heading">Our Attendees</h2>
-        <p className="guest-introduction">Guests who have confirmed they will attend.</p>
+        <h2 className="guest-heading">{declined ? 'Unable to Attend' : 'Our Attendees'}</h2>
+        <p className="guest-introduction">{declined ? 'Guests who have responded that they cannot attend.' : 'Guests who have confirmed they will attend.'}</p>
         <div className="guest-card" aria-busy={loading}>
           <div className="guest-toolbar">
             <label htmlFor={searchId} className="guest-search">
-              Search attendees
+              {declined ? 'Search declined responses' : 'Search attendees'}
               <input id={searchId} type="search" value={search} maxLength={120}
                 placeholder="Search by name"
                 onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
             </label>
             <button className="guest-button" type="button" disabled={loading}
-              onClick={() => { setPage(0); setReload((value) => value + 1) }}>Refresh attendees</button>
+              onClick={() => { setPage(0); setReload((value) => value + 1) }}>{declined ? 'Refresh declined responses' : 'Refresh attendees'}</button>
           </div>
           {loading && <p role="status">Loading attendees...</p>}
           {error && <p className="guest-error" role="alert">{error}</p>}
           {!loading && !error && data && (
             <>
               <p className="guest-count" role="status">
-                Confirmed attendees: {data.total}{search.trim() && ` | Matching names: ${data.matchedCount}`}
+                {declined ? 'Declined responses' : 'Confirmed attendees'}: {data.total}{search.trim() && ` | Matching names: ${data.matchedCount}`}
               </p>
               <div className="guest-table-wrap">
-                <table className="guest-table" aria-label="Confirmed attendees">
-                  <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Confirmed on</th></tr></thead>
+                <table className="guest-table" aria-label={declined ? 'Declined responses' : 'Confirmed attendees'}>
+                  <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">{declined ? 'Responded on' : 'Confirmed on'}</th></tr></thead>
                   <tbody>
                     {data.attendees.map((attendee, index) => (
                       <tr key={attendee.id}>
@@ -115,17 +120,17 @@ export function AttendeesSection({ credential }: { credential: string }) {
                       </tr>
                     ))}
                     {!data.attendees.length && <tr><td colSpan={3}>
-                      {data.total ? 'No attendees match your search.' : 'No confirmed attendees yet.'}
+                      {data.total ? 'No attendees match your search.' : declined ? 'No declined responses yet.' : 'No confirmed attendees yet.'}
                     </td></tr>}
                   </tbody>
                 </table>
               </div>
               {data.matchedCount > PAGE_SIZE && (
                 <div className="guest-pagination">
-                  <button className="guest-button" type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Previous attendees</button>
+                  <button className="guest-button" type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>{declined ? 'Previous declined responses' : 'Previous attendees'}</button>
                   <span>Page {page + 1} of {Math.ceil(data.matchedCount / PAGE_SIZE)}</span>
                   <button className="guest-button" type="button" disabled={(page + 1) * PAGE_SIZE >= data.matchedCount}
-                    onClick={() => setPage((value) => value + 1)}>Next attendees</button>
+                    onClick={() => setPage((value) => value + 1)}>{declined ? 'Next declined responses' : 'Next attendees'}</button>
                 </div>
               )}
             </>

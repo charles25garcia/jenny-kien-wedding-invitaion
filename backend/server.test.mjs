@@ -81,7 +81,19 @@ test('confirmed attendees and streamed media remain persistent and validate requ
     assert.equal(filtered.attendees[0].name, '100%_ Guest');
     const injected = await (await fetch(`${base}/api/attendees?search=${encodeURIComponent("' OR 1=1--")}`, { headers: adminHeaders })).json();
     assert.equal(injected.matchedCount, 0);
-    for (const query of ['limit=0', 'limit=51', 'offset=-1', 'search=' + 'x'.repeat(121)]) {
+    assert.equal((await fetch(`${base}/api/attendees?attendance=declined`)).status, 401);
+    const declined = await (await fetch(`${base}/api/attendees?attendance=declined`, { headers: adminHeaders })).json();
+    assert.equal(declined.total, 1);
+    assert.equal(declined.matchedCount, 1);
+    assert.equal(declined.attendees[0].name, 'Guest Two');
+    const declinedSearch = await (await fetch(`${base}/api/attendees?attendance=declined&search=One`, { headers: adminHeaders })).json();
+    assert.equal(declinedSearch.total, 1);
+    assert.equal(declinedSearch.matchedCount, 0);
+    assert.deepEqual(declinedSearch.attendees, []);
+    const declinedOffset = await (await fetch(`${base}/api/attendees?attendance=declined&offset=1`, { headers: adminHeaders })).json();
+    assert.equal(declinedOffset.total, 1);
+    assert.deepEqual(declinedOffset.attendees, []);
+    for (const query of ['limit=0', 'limit=51', 'offset=-1', 'attendance=all', 'attendance=', 'search=' + 'x'.repeat(121)]) {
       assert.equal((await fetch(`${base}/api/attendees?${query}`, { headers: adminHeaders })).status, 400);
     }
   });

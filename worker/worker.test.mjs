@@ -83,6 +83,25 @@ test('RSVPs reject duplicate normalized names and list confirmed attendees', asy
   assert.equal(list.total, 1);
   assert.equal(list.matchedCount, 1);
   assert.equal(list.attendees[0].name, saved.name);
+  assert.equal((await request('/api/rsvp', post({ firstName: 'Declined', lastName: 'Guest', attending: false }))).status, 201);
+  assert.equal((await request('/api/attendees?attendance=declined')).status, 401);
+  const headers = { Authorization: 'Bearer test seating password' };
+  const declinedResponse = await request('/api/attendees?attendance=declined&search=Guest', { headers });
+  assert.equal(declinedResponse.status, 200);
+  assert.equal(declinedResponse.headers.get('cache-control'), 'no-store');
+  const declined = await declinedResponse.json();
+  assert.equal(declined.total, 1);
+  assert.equal(declined.matchedCount, 1);
+  assert.equal(declined.attendees[0].name, 'Declined Guest');
+  const noMatch = await (await request('/api/attendees?attendance=declined&search=absent', { headers })).json();
+  assert.equal(noMatch.total, 1);
+  assert.equal(noMatch.matchedCount, 0);
+  assert.deepEqual(noMatch.attendees, []);
+  const offset = await (await request('/api/attendees?attendance=declined&offset=1', { headers })).json();
+  assert.deepEqual(offset.attendees, []);
+  assert.equal((await request('/api/attendees?attendance=all', { headers })).status, 400);
+  assert.equal((await request('/api/attendees?attendance=', { headers })).status, 400);
+  assert.equal((await (await request('/api/attendees', { headers })).json()).total, 1);
   const simultaneous = await Promise.all([
     request('/api/rsvp', post({ firstName: 'Concurrent', lastName: 'Guest', attending: true })),
     request('/api/rsvp', post({ firstName: 'concurrent', lastName: 'guest', attending: false })),
