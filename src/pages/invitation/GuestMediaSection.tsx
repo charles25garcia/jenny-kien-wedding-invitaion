@@ -41,8 +41,9 @@ function MediaPreview({ item, onRemoved }: { item: MediaItem, onRemoved: () => v
         {failed && <p className="guest-error" role="alert">This file could not be previewed in your browser.</p>}
         <div className="guest-media-actions">
           <a href={item.url} download={item.name}>Download original</a>
+          <br />
           <button className="guest-button" type="button" disabled={removing} onClick={() => void remove()}>
-            {removing ? 'Removing...' : `Remove ${item.name}`}
+            {removing ? 'Removing...' : `Remove`}
           </button>
         </div>
         {removeError && <p className="guest-error" role="alert">{removeError}</p>}
