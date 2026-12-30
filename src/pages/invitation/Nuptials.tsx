@@ -56,7 +56,7 @@ const weddingParty = [
       'JACK GALLAGHER',
       'GABRIEL KEINN GARCIA',
       'CHARLES ALVIN GARCIA',
-      'ALEXIS SINUTO',
+      'AMOR ALEXIS SINUTO',
       'WILLIAM JEANRENAUD',
       'MIKE WESLEY JEANRENAUD',
     ],
