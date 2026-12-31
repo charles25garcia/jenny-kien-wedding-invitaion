@@ -127,10 +127,8 @@ export function Nuptials() {
         <div className="nuptials-triples">
           {bearers.map((group) => <NuptialGroup key={group.title} {...group} />)}
         </div>
-        <div className="nuptials-centered-group">
+        <div className="nuptials-pairs nuptials-entrance">
           <NuptialGroup title="Flower girls" names={['NATALIA JAENELLE BOTE', 'SABRINA DANIELLE BOTE', 'ALEYHRA TOLENTINO']} />
-        </div>
-        <div className="nuptials-centered-group">
           <NuptialGroup title="HERE COMES THE BRIDE" names={['AMELITA GARCIA']} />
         </div>
       </div>
