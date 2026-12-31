@@ -8,7 +8,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { authorizeAdmin, seating } from '../worker/seating.mjs';
+import { authorizeAdmin, checkAdminOrigin, seating } from '../worker/seating.mjs';
 import { createMediaArchive } from '../worker/media-archive.mjs';
 
 const BODY_LIMIT = 8 * 1024;
@@ -244,6 +244,7 @@ export function createRsvpServer(databasePath, {
     const attendeeTotal = db.prepare('SELECT count(*) AS total FROM rsvps WHERE attending = ?');
     const attendeeMatches = db.prepare("SELECT count(*) AS total FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\'");
     const attendeeList = db.prepare("SELECT id, name, created_at AS confirmedAt FROM rsvps WHERE attending = ? AND name LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ? OFFSET ?");
+    const deleteAttendee = db.prepare('DELETE FROM rsvps WHERE id = ? RETURNING id');
     const mediaTotal = db.prepare('SELECT count(*) AS total FROM media');
     const mediaList = db.prepare('SELECT id, name, mime, bytes, created_at AS uploadedAt FROM media ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?');
     const mediaArchiveList = db.prepare('SELECT id, name, created_at AS uploadedAt, storage_name FROM media ORDER BY created_at DESC, id DESC');
@@ -317,6 +318,18 @@ export function createRsvpServer(databasePath, {
             total: attendeeTotal.get(attending).total,
             matchedCount: attendeeMatches.get(attending, pattern).total,
           });
+          return;
+        }
+        if (req.method === 'DELETE' && path.startsWith('/api/attendees/')) {
+          const request = { url: url.href, headers: new Headers(req.headers) };
+          await authorizeAdmin(request, seatingAdminPassword, rateLimitAdmin);
+          checkAdminOrigin(request, allowedOrigin);
+          const idText = path.slice('/api/attendees/'.length);
+          const id = Number(idText);
+          if (!/^[1-9]\d*$/.test(idText) || !Number.isSafeInteger(id) || !deleteAttendee.get(id)) {
+            throw requestError(404, 'RSVP not found.');
+          }
+          respond(res, 200, { deleted: true, id });
           return;
         }
         if (req.method === 'GET' && path === '/api/media') {

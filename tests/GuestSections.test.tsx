@@ -58,6 +58,56 @@ describe('guest sections', () => {
     expect(screen.queryByRole('cell', { name: 'Old Guest' })).not.toBeInTheDocument()
   })
 
+  it.each(['confirmed', 'declined'] as const)('confirms, authenticates and refreshes deleted %s RSVPs', async (attendance) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    let removed = false
+    let attempts = 0
+    const fetchGuests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) => {
+      if (options?.method === 'DELETE') {
+        attempts++
+        if (attempts === 1) return json({ error: 'Deletion failed.' }, 500)
+        removed = true
+        return json({ deleted: true, id: 1 })
+      }
+      return json({ attendees: removed ? [] : [{ id: 1, name: 'Guest', confirmedAt }], total: removed ? 0 : 1, matchedCount: removed ? 0 : 1 })
+    })
+    render(<AttendeesSection credential="test-password" attendance={attendance} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete RSVP for Guest' }))
+    expect(confirm).toHaveBeenCalledWith('Permanently delete the RSVP for "Guest"?')
+    expect(attempts).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete RSVP for Guest' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deletion failed.')
+    expect(screen.getByRole('cell', { name: 'Guest' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete RSVP for Guest' }))
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'Guest' })).not.toBeInTheDocument())
+    expect(fetchGuests).toHaveBeenCalledWith('/api/attendees/1', {
+      method: 'DELETE', headers: { Authorization: 'Bearer test-password' },
+    })
+    expect(await screen.findByText(attendance === 'declined' ? 'No declined responses yet.' : 'No confirmed attendees yet.')).toBeInTheDocument()
+  })
+
+  it('returns to the previous page after deleting its last RSVP', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    let removed = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, options) => {
+      if (options?.method === 'DELETE') {
+        removed = true
+        return json({ deleted: true, id: 21 })
+      }
+      const offset = new URL(String(input), 'http://localhost').searchParams.get('offset')
+      return json({
+        attendees: [{ id: offset === '20' ? 21 : 1, name: offset === '20' ? 'Last Guest' : 'First Guest', confirmedAt }],
+        total: removed ? 20 : 21, matchedCount: removed ? 20 : 21,
+      })
+    })
+    render(<AttendeesSection credential="test-password" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Next attendees' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete RSVP for Last Guest' }))
+    expect(await screen.findByRole('cell', { name: 'First Guest' })).toBeInTheDocument()
+    expect(screen.getByText('Confirmed attendees: 20')).toBeInTheDocument()
+  })
+
   it('opens the guest media section when loaded with its direct link', () => {
     const previousUrl = window.location.href
     const scrollIntoView = vi.fn()

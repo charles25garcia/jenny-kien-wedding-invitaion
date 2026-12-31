@@ -46,7 +46,7 @@ const weddingParty = [
   { title: 'Best man', names: ['NEIL PATRICK BOTE'] },
   { title: 'Matron of Honor', names: ['IVY BUNAO'] },
   {
-    title: 'Groomsmen',
+    title: 'Groomsmen', 
     names: [
       'JAN RENEI BATO',
       'DWAINE LUIGI RAMOS',
@@ -127,8 +127,11 @@ export function Nuptials() {
         <div className="nuptials-triples">
           {bearers.map((group) => <NuptialGroup key={group.title} {...group} />)}
         </div>
-        <div className="nuptials-flower-girls">
+        <div className="nuptials-centered-group">
           <NuptialGroup title="Flower girls" names={['NATALIA JAENELLE BOTE', 'SABRINA DANIELLE BOTE', 'ALEYHRA TOLENTINO']} />
+        </div>
+        <div className="nuptials-centered-group">
+          <NuptialGroup title="HERE COMES THE BRIDE" names={['AMELITA GARCIA']} />
         </div>
       </div>
     </section>

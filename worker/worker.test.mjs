@@ -112,6 +112,23 @@ test('RSVPs reject duplicate normalized names and list confirmed attendees', asy
   assert.deepEqual(simultaneous.map((response) => response.status).sort(), [201, 409]);
 });
 
+test('deleting RSVPs requires authorization and removes confirmed and declined responses', async () => {
+  const headers = { Authorization: 'Bearer test seating password' };
+  for (const attending of [true, false]) {
+    const body = { firstName: attending ? 'DeleteConfirmed' : 'DeleteDeclined', lastName: 'Guest', attending };
+    const created = await (await request('/api/rsvp', post(body))).json();
+    const path = `/api/attendees/${created.id}`;
+    assert.equal((await request(path, { method: 'DELETE' })).status, 401);
+    assert.equal((await request(path, { method: 'DELETE', headers: { ...headers, Origin: 'https://other.example' } })).status, 403);
+    const response = await request(path, { method: 'DELETE', headers });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { deleted: true, id: created.id });
+    assert.equal((await request(path, { method: 'DELETE', headers })).status, 404);
+    assert.equal((await request('/api/rsvp', post(body))).status, 201);
+  }
+  assert.equal((await request('/api/attendees/99999999999999999999', { method: 'DELETE', headers })).status, 404);
+});
+
 test('multipart uploads validate, persist and serve ranges', async () => {
   const oversized = await request('/api/uploads', post({ name: 'large.gif', mime: 'image/gif', bytes: 1024 ** 3 + 1, consent: true }));
   assert.equal(oversized.status, 400);

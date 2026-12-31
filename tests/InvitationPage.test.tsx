@@ -435,6 +435,10 @@ describe('wedding invitation', () => {
     expect(names('Bible bearer')).toEqual(['KYRIE EMMANUEL PAJIMNA'])
     expect(names('Coin bearer')).toEqual(['MATTEUS EVANDER BUNAO'])
     expect(names('Flower girls')).toEqual(['NATALIA JAENELLE BOTE', 'SABRINA DANIELLE BOTE', 'ALEYHRA TOLENTINO'])
+    const flowerGirls = within(section).getByRole('article', { name: 'Flower girls' })
+    const brideEntrance = within(section).getByRole('article', { name: 'HERE COMES THE BRIDE' })
+    expect(flowerGirls.parentElement?.nextElementSibling).toBe(brideEntrance.parentElement)
+    expect(names('HERE COMES THE BRIDE')).toEqual(['AMELITA GARCIA'])
   })
 
   it('uses the supplied Wedding Playlist heading artwork without changing the Spotify embed', () => {

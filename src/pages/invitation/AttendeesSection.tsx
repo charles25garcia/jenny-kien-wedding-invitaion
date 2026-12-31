@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { isAttendeePage, requestGuestJson, type AttendeePage } from './guest-api'
+import { isAttendeePage, requestGuestJson, type Attendee, type AttendeePage } from './guest-api'
 
 const PAGE_SIZE = 20
 
@@ -56,6 +56,30 @@ export function AttendeesSection({ credential, attendance = 'confirmed' }: { cre
   const [data, setData] = useState<AttendeePage | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  async function deleteAttendee(attendee: Attendee) {
+    if (deleting !== null || !window.confirm(`Permanently delete the RSVP for "${attendee.name}"?`)) return
+    setDeleting(attendee.id)
+    setDeleteError(null)
+    try {
+      const response = await requestGuestJson(`/api/attendees/${attendee.id}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${credential}` },
+      })
+      if (typeof response !== 'object' || response === null || !('deleted' in response) || response.deleted !== true
+        || !('id' in response) || response.id !== attendee.id) {
+        throw new Error('The attendee server returned an invalid deletion response.')
+      }
+      if (data?.attendees.length === 1 && page > 0) setPage((value) => value - 1)
+      else setReload((value) => value + 1)
+    } catch (requestError) {
+      console.error('Unable to delete RSVP', requestError)
+      setDeleteError(requestError instanceof Error ? requestError.message : 'Unable to delete RSVP. Please try again.')
+    } finally {
+      setDeleting(null)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -95,14 +119,16 @@ export function AttendeesSection({ credential, attendance = 'confirmed' }: { cre
             <label htmlFor={searchId} className="guest-search">
               {declined ? 'Search declined responses' : 'Search attendees'}
               <input id={searchId} type="search" value={search} maxLength={120}
+                disabled={deleting !== null}
                 placeholder="Search by name"
                 onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
             </label>
-            <button className="guest-button" type="button" disabled={loading}
+            <button className="guest-button" type="button" disabled={loading || deleting !== null}
               onClick={() => { setPage(0); setReload((value) => value + 1) }}>{declined ? 'Refresh declined responses' : 'Refresh attendees'}</button>
           </div>
           {loading && <p role="status">Loading attendees...</p>}
           {error && <p className="guest-error" role="alert">{error}</p>}
+          {deleteError && <p className="guest-error" role="alert">{deleteError}</p>}
           {!loading && !error && data && (
             <>
               <p className="guest-count" role="status">
@@ -110,16 +136,20 @@ export function AttendeesSection({ credential, attendance = 'confirmed' }: { cre
               </p>
               <div className="guest-table-wrap">
                 <table className="guest-table" aria-label={declined ? 'Declined responses' : 'Confirmed attendees'}>
-                  <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">{declined ? 'Responded on' : 'Confirmed on'}</th></tr></thead>
+                  <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">{declined ? 'Responded on' : 'Confirmed on'}</th><th scope="col">Action</th></tr></thead>
                   <tbody>
                     {data.attendees.map((attendee, index) => (
                       <tr key={attendee.id}>
                         <td>{page * PAGE_SIZE + index + 1}</td>
                         <td>{attendee.name}</td>
                         <td><time dateTime={attendee.confirmedAt}>{new Date(attendee.confirmedAt).toLocaleDateString()}</time></td>
+                        <td><button className="guest-button" type="button" aria-label={`Delete RSVP for ${attendee.name}`}
+                          disabled={deleting !== null} onClick={() => void deleteAttendee(attendee)}>
+                          {deleting === attendee.id ? 'Deleting...' : 'Delete'}
+                        </button></td>
                       </tr>
                     ))}
-                    {!data.attendees.length && <tr><td colSpan={3}>
+                    {!data.attendees.length && <tr><td colSpan={4}>
                       {data.total ? 'No attendees match your search.' : declined ? 'No declined responses yet.' : 'No confirmed attendees yet.'}
                     </td></tr>}
                   </tbody>
@@ -127,9 +157,9 @@ export function AttendeesSection({ credential, attendance = 'confirmed' }: { cre
               </div>
               {data.matchedCount > PAGE_SIZE && (
                 <div className="guest-pagination">
-                  <button className="guest-button" type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>{declined ? 'Previous declined responses' : 'Previous attendees'}</button>
+                  <button className="guest-button" type="button" disabled={page === 0 || deleting !== null} onClick={() => setPage((value) => value - 1)}>{declined ? 'Previous declined responses' : 'Previous attendees'}</button>
                   <span>Page {page + 1} of {Math.ceil(data.matchedCount / PAGE_SIZE)}</span>
-                  <button className="guest-button" type="button" disabled={(page + 1) * PAGE_SIZE >= data.matchedCount}
+                  <button className="guest-button" type="button" disabled={deleting !== null || (page + 1) * PAGE_SIZE >= data.matchedCount}
                     onClick={() => setPage((value) => value + 1)}>{declined ? 'Next declined responses' : 'Next attendees'}</button>
                 </div>
               )}

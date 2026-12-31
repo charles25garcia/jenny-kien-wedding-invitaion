@@ -211,6 +211,25 @@ test('confirmed attendees and streamed media remain persistent and validate requ
     assert.equal((await (await fetch(`${base}/api/media`)).json()).total, 0);
     assert.equal(readdirSync(join(directory, 'uploads')).length, 0);
   });
+
+  await t.test('deleting RSVPs requires authorization and removes confirmed and declined responses', async () => {
+    for (const attending of [true, false]) {
+      const body = { firstName: attending ? 'DeleteConfirmed' : 'DeleteDeclined', lastName: 'Guest', attending };
+      const create = () => fetch(`${base}/api/rsvp`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const created = await (await create()).json();
+      const path = `${base}/api/attendees/${created.id}`;
+      assert.equal((await fetch(path, { method: 'DELETE' })).status, 401);
+      assert.equal((await fetch(path, { method: 'DELETE', headers: { ...adminHeaders, Origin: 'https://other.example' } })).status, 403);
+      const response = await fetch(path, { method: 'DELETE', headers: adminHeaders });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { deleted: true, id: created.id });
+      assert.equal((await fetch(path, { method: 'DELETE', headers: adminHeaders })).status, 404);
+      assert.equal((await create()).status, 201);
+    }
+    assert.equal((await fetch(`${base}/api/attendees/99999999999999999999`, { method: 'DELETE', headers: adminHeaders })).status, 404);
+  });
 });
 
 test('the production upload limit rejects a declared file larger than exactly 1 GB', async (t) => {

@@ -49,6 +49,13 @@ export async function authorizeAdmin(request, password, rateLimit) {
   }
 }
 
+export function checkAdminOrigin(request, allowedOrigin = null) {
+  const origin = request.headers.get('origin');
+  if (origin !== null && origin !== new URL(request.url).origin && origin !== allowedOrigin) {
+    throw problem(403, 'Origin does not match request origin.');
+  }
+}
+
 export async function seating(request, db, password, readJson, rateLimit, allowedOrigin = null) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -60,10 +67,7 @@ export async function seating(request, db, password, readJson, rateLimit, allowe
   if (isAdmin) {
     await authorizeAdmin(request, password, rateLimit);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      const origin = request.headers.get('origin');
-      if (origin !== null && origin !== url.origin && origin !== allowedOrigin) {
-        throw problem(403, 'Origin does not match request origin.');
-      }
+      checkAdminOrigin(request, allowedOrigin);
     }
   }
   if (path === '/api/seating' && request.method === 'GET') {

@@ -1,4 +1,4 @@
-import { authorizeAdmin, seating } from './seating.mjs';
+import { authorizeAdmin, checkAdminOrigin, seating } from './seating.mjs';
 import { createMediaArchive } from './media-archive.mjs';
 
 const MAX_FILE_BYTES = 1024 ** 3;
@@ -304,6 +304,16 @@ export default {
       if (request.method === 'GET' && pathname === '/api/attendees') {
         await authorizeAdmin(request, env.SEATING_ADMIN_PASSWORD, rateLimitAdmin);
         return await listAttendees(url, env);
+      }
+      if (request.method === 'DELETE' && pathname.startsWith('/api/attendees/')) {
+        await authorizeAdmin(request, env.SEATING_ADMIN_PASSWORD, rateLimitAdmin);
+        checkAdminOrigin(request);
+        const idText = pathname.slice('/api/attendees/'.length);
+        const id = Number(idText);
+        if (!/^[1-9]\d*$/.test(idText) || !Number.isSafeInteger(id)) throw problem(404, 'RSVP not found.');
+        const deleted = await env.DB.prepare('DELETE FROM rsvps WHERE id = ? RETURNING id').bind(id).first();
+        if (!deleted) throw problem(404, 'RSVP not found.');
+        return json({ deleted: true, id });
       }
       if (request.method === 'GET' && pathname === '/api/media/archive') {
         const media = await env.DB.prepare('SELECT id, name, created_at AS uploadedAt FROM media ORDER BY created_at DESC, id DESC').all();
